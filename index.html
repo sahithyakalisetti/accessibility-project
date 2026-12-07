@@ -1,70 +1,608 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TalkTogether AAC</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:#f3f5f9;color:#19243a;height:100vh;overflow:hidden}body.dark{background:#18202d;color:#f4f7fc}
-.app{height:100vh;display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:8px}
-header,.sentence,.board,.tools,.foot{background:white;border:1px solid #ccd5e2;border-radius:14px;padding:9px}body.dark header,body.dark .sentence,body.dark .board,body.dark .tools,body.dark .foot{background:#263346;color:#f4f7fc;border-color:#46566c}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.logo{font-size:22px;font-weight:900;color:#1665a7}.controls{display:flex;gap:6px;flex-wrap:wrap}
-button,select,input{font:inherit}button{cursor:pointer;touch-action:manipulation;border:1px solid #cbd4e1;border-radius:10px;padding:10px;background:#fff;color:#18243a;font-weight:700;min-height:46px}
-.sentence{display:grid;grid-template-columns:1fr auto auto auto auto;gap:7px;align-items:center}.sentence div:first-child{min-width:0}.caption{font-size:11px;font-weight:800;color:#68758b}.words{display:flex;gap:5px;flex-wrap:wrap;font-size:20px;font-weight:800;min-height:34px}.chip{background:#e6effa;padding:4px 8px;border-radius:8px;color:#173b63}.play{background:#1775c5;color:white}
-main{display:grid;grid-template-columns:1fr 200px;gap:8px;min-height:0}.board{min-height:0;overflow:hidden;display:flex;flex-direction:column;position:relative}.boardhead{display:flex;justify-content:space-between;font-weight:800;padding:2px 4px 8px}.grid{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(5,minmax(65px,1fr));gap:7px;flex:1;min-height:0}.tile{background:var(--c);border:1px solid #0002;border-bottom:3px solid #0002;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:#16233a;font-weight:800;padding:4px;min-width:0;min-height:0;font-size:clamp(12px,1.1vw,16px)}.pic{font-size:clamp(24px,3vw,40px);line-height:1.1}.tools{display:flex;flex-direction:column;gap:7px;overflow:auto}.tools h3{margin:3px}.tool{width:100%;text-align:left}.foot{display:flex;gap:7px;flex-wrap:wrap}.foot button{flex:1}.home{background:#18865c;color:white}
-.branch{display:none;position:absolute;inset:0;background:white;padding:10px;z-index:2}.branch.show{display:block}.branchhead{display:flex;justify-content:center;gap:8px;font-weight:800;margin-bottom:8px}.branchgrid{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,minmax(68px,1fr));gap:7px;height:calc(100% - 44px)}
-.shade{display:none;position:fixed;inset:0;background:#0007;z-index:5;align-items:center;justify-content:center;padding:10px}.shade.show{display:flex}.modal{background:white;color:#18243a;border-radius:14px;padding:16px;width:min(850px,98vw);max-height:90vh;overflow:auto}.modal label{display:block;margin:8px 0;font-weight:700}.modal input,.modal select{width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px}.modalbuttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.modalbuttons button{background:#1769aa;color:white}.chart{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chartbox{border:2px dashed #ccd5e2;border-radius:12px;padding:10px;min-height:130px}
-@media(max-width:950px){main{grid-template-columns:1fr 155px}.grid{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,minmax(58px,1fr))}.sentence{grid-template-columns:1fr auto auto}.sentence .undo{display:none}}
-@media(max-width:650px){body{overflow:auto}.app{height:auto;min-height:100vh;grid-template-rows:auto auto minmax(600px,1fr) auto}.grid{grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(8,minmax(60px,1fr))}main{grid-template-columns:1fr;grid-template-rows:1fr auto}.tools{display:grid;grid-template-columns:repeat(3,1fr)}.tools h3{grid-column:1/-1}.branchgrid{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(6,minmax(60px,1fr))}}
-@media(max-width:400px){.grid{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(10,minmax(58px,1fr))}}
+:root{--bg:#f3f5f9;--card:#fff;--line:#ccd5e2;--ink:#19243a;--mute:#68758b;--blue:#1775c5;--green:#18865c;--chip:#e6effa}
+body.dark{--bg:#18202d;--card:#263346;--line:#46566c;--ink:#f4f7fc;--mute:#a9b6c9;--chip:#33445c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-weight:700;min-height:48px}
+button:disabled{opacity:.4;cursor:default}
+.top{display:flex;flex-wrap:wrap;position:relative;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.top .title{flex:1;min-width:120px;text-align:center;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;gap:8px}
+.top select,.foot select{padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-height:48px;font-weight:700}
+.opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.editbar{background:#ffe9a8;color:#533;border-radius:12px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800}
+.hold.showhdr{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:6;min-height:0;padding:6px 26px;border-radius:0 0 12px 12px;opacity:.65;font-size:13px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dd summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-weight:700;min-height:48px;display:flex;align-items:center}
+.dd summary::-webkit-details-marker{display:none}
+.ddmenu{position:absolute;right:0;top:calc(100% + 4px);z-index:8;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:180px;box-shadow:0 6px 18px #0004}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.av{display:flex;align-items:center;justify-content:center;border-radius:50%;width:var(--s,64px);height:var(--s,64px);font-size:calc(var(--s,64px)*.62);background:var(--bg);flex:none;line-height:1}
+.grid{display:grid;gap:10px;flex:1;min-height:0}
+.g3{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
+.ucards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:minmax(150px,auto);align-content:start;overflow:auto}
+.tile{position:relative;background:var(--c,#dbe7f7);color:#16233a;border:2px solid #0002;border-bottom-width:5px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;min-width:0;min-height:0;font-weight:800;font-size:clamp(16px,2.6vw,28px);text-align:center}
+.tile .pic{font-size:clamp(40px,8vw,84px);line-height:1}
+.tile img{max-width:70%;max-height:62%;object-fit:contain;border-radius:12px}
+.tile.hl{outline:8px solid #ffbf1f;box-shadow:0 0 22px #ffbf1f}
+.tile.empty{background:transparent;border:2px dashed #0002;box-shadow:none}
+.tile.ucard{background:var(--card);color:var(--ink);border-color:var(--line)}
+.tile.subtle{background:var(--card);color:var(--ink);border-color:var(--line);border-bottom:8px solid var(--c)}
+.tile.dim{opacity:.4}
+.tile.small{font-size:clamp(13px,1.6vw,18px);border-bottom-width:4px;border-radius:12px}.tile.small .pic{font-size:clamp(28px,4vw,44px)}
+.untitled{opacity:.45}
+.pagehead{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:26px;font-weight:900;min-height:48px}
+.pagehead .nameedit{display:flex;align-items:center;gap:8px}
+.pagehead input{font-size:24px;font-weight:900;text-align:center;border:2px solid var(--blue);border-radius:10px;background:var(--card);padding:6px 10px;width:min(340px,70vw)}
+.pagehead small{font-size:13px;font-weight:700;color:var(--mute)}
+.nav{display:flex;align-items:center;justify-content:center;gap:12px}
+.dots{display:flex;gap:6px}.dot{width:12px;height:12px;border-radius:50%;background:var(--line)}.dot.on{background:var(--blue)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.big{font-size:22px;padding:16px 20px;min-height:64px}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;flex:1;align-content:center}
+.menu .tile{min-height:150px;flex-direction:row;gap:14px;border-radius:22px}
+.menu .tile .pic{font-size:56px}
+.primary{background:var(--blue);color:#fff;border-color:transparent}.ok{background:var(--green);color:#fff;border-color:transparent}.danger{background:#c43b3b;color:#fff;border-color:transparent}
+/* hold-to-activate */
+.hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hold .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#00000033}
+.hold.holding .fill{width:100%;transition:width var(--ms,700ms) linear}
+.hold .lbl{position:relative}.hold.showhold .lbl::after{content:"hold";display:block;font-size:10px;font-weight:600;opacity:.65;line-height:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;font-weight:700;opacity:0;pointer-events:none}.toast.on{opacity:.95}
+/* goal */
+.goalhead{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:clamp(24px,5vw,44px);font-weight:900}
+.goalpic{display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:none;padding:0;min-height:0;font-size:clamp(18px,3vw,30px);font-weight:900;text-align:center}
+.goalpic img,.goalpic .gi{width:clamp(90px,18vw,170px);height:clamp(90px,18vw,170px);object-fit:cover;border-radius:18px;border:3px solid var(--line);display:flex;align-items:center;justify-content:center;background:var(--card);font-size:60px}
+.stars{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:clamp(4px,1vw,12px);flex:1;align-content:center}
+.star{width:100%;max-width:calc(900px / var(--m));aspect-ratio:1;justify-self:center;border-radius:18px;background:var(--chip);box-shadow:inset 0 4px 10px #0003;display:flex;align-items:center;justify-content:center;font-size:calc(min(76px,8vw) * 6 / var(--m));padding:0;min-height:0;border:none;color:#0003;cursor:default}
+.star.full{color:inherit}
+.star.next{cursor:pointer;color:var(--ink);outline:4px dashed var(--blue)}
+/* schedule */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+.col h3{margin:0;text-align:center}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 12px;flex:1;max-height:100px;min-height:56px;font-size:clamp(18px,3vw,28px);font-weight:800;text-align:left;width:100%}
+.item img{height:100%;max-height:72px;aspect-ratio:1;object-fit:cover;border-radius:10px}.item .pic{font-size:44px}
+.item .txt{flex:1}
+.item.next{border-color:var(--blue);box-shadow:0 0 0 4px #1775c555}
+.item.done{background:#d8f1e3;color:#14452f;border-color:#8fcfae}
+.dragging{opacity:.6;box-shadow:0 6px 18px #0005;position:relative;z-index:3}
+.grip{touch-action:none;cursor:grab;font-size:26px;padding:6px 10px;user-select:none}
+/* lunch + talk */
+.sent{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;min-height:90px}
+.sent .tile{width:clamp(90px,18vw,170px);aspect-ratio:1;flex:none}
+.sent .blank{border:3px dashed var(--line);background:transparent}
+.optsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;flex:1;min-height:0}
+.words{display:flex;gap:6px;flex-wrap:wrap;font-size:24px;font-weight:800;min-height:40px;flex:1}.chip{background:var(--chip);padding:4px 10px;border-radius:9px}
+.legend{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:12px;font-weight:700}.legend span{padding:2px 8px;border-radius:8px;color:#16233a}
+.hint{color:var(--mute);text-align:center;font-weight:700}
+/* modal */
+.shade{display:none;position:fixed;inset:0;background:#0008;z-index:10;align-items:center;justify-content:center;padding:10px}.shade.show{display:flex}
+.modal{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;width:min(760px,98vw);max-height:92vh;overflow:auto}
+.modal h2{margin-top:0}.modal label{display:block;margin:10px 0 4px;font-weight:800}
+.modal input[type=text]{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.swatches,.emojis,.tones{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:50%;padding:0;min-height:0;border:3px solid transparent}.sw.on{border-color:var(--ink)}
+.em{width:50px;min-height:0;padding:4px;font-size:28px;line-height:1.1}.em.on{border:3px solid var(--blue)}
+.sug{display:flex;gap:6px;flex-wrap:wrap}.chipbtn{min-height:0;padding:6px 10px;font-size:14px;border-radius:20px}
+.qp{display:flex;gap:6px;flex-wrap:wrap;max-height:200px;overflow:auto}.qp button{min-height:0;border-radius:20px;font-size:calc(16px*var(--qs,1));padding:calc(7px*var(--qs,1)) calc(12px*var(--qs,1))}
+.sect{margin:16px 0 4px;font-size:18px;font-weight:900;border-top:1px solid var(--line);padding-top:10px}
+.cats{display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap}.cats button{min-height:0;padding:6px 10px;font-size:22px}.cats button.on{border:3px solid var(--blue)}
+.egrid{display:flex;gap:4px;flex-wrap:wrap;max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.prev{font-size:56px;line-height:1;width:80px;height:80px;display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:14px;flex:none}
+.lrow{display:flex;gap:6px;align-items:stretch;margin:6px 0;background:var(--card)}.lrow .sel{flex:1;display:flex;align-items:center;gap:10px;text-align:left}.lrow img{width:40px;height:40px;object-fit:cover;border-radius:8px}
+.sel.on{border:3px solid var(--blue)}
+.pv{display:flex;align-items:center;gap:10px;margin:8px 0}.pv img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.rmbtn{position:absolute;top:4px;right:4px;font-size:12px;padding:4px 8px;min-height:0;background:#c43b3b;color:#fff;border:none}
+.mini{display:flex;gap:2px;font-size:20px}
+@media(max-width:600px){.g3{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr)}}
+</style></head>
+<body>
+<div id="app"></div>
+<div id="shade" class="shade"></div>
+<div id="toast" class="toast"></div>
 
-/* Scrollable vocabulary board: tiles remain reachable without forcing page scroll */
-.board{overflow-y:auto!important;overflow-x:hidden!important}
-.grid{flex:none!important;grid-template-rows:none!important;grid-auto-rows:minmax(100px,auto)!important;overflow:visible!important}
-@media(max-width:950px){.grid{grid-template-rows:none!important;grid-auto-rows:minmax(90px,auto)!important}}
-@media(max-width:650px){.grid{grid-template-rows:none!important;grid-auto-rows:minmax(90px,auto)!important}}
-@media(max-width:400px){.grid{grid-template-rows:none!important;grid-auto-rows:minmax(85px,auto)!important}}
-</style>
-<body><div class="app">
-<header><div><div class="logo">◉ TalkTogether</div><small>Communicate • Connect • Choose</small></div><div class="controls"><select id="lang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option></select><button id="theme">☾ Theme</button><button id="sign">🤟 Signs</button><button id="ifthen">↔ If–Then</button><button id="teacher">⚙ Teacher</button></div></header>
-<section class="sentence"><div><div class="caption">MY SENTENCE</div><div id="words" class="words"></div></div><button class="play" id="play">▶ Play</button><button id="mute">🔊 Sound</button><button class="undo" id="undo">⌫ Undo</button><button id="clear">🗑 Clear</button></section>
-<main><section class="board"><div class="boardhead"><span id="boardtitle">CORE VOCABULARY</span><span id="crumb">Home board</span></div><div id="grid" class="grid"></div><div id="branch" class="branch"><div class="branchhead"><button id="back">← Back</button><span id="branchname">Choices</span></div><div id="branchgrid" class="branchgrid"></div></div></section>
-<aside class="tools"><h3>Teacher / Quick tools</h3><button class="tool" id="keyboard">⌨ Keyboard</button><button class="tool" id="add">＋ Add home tile</button><button class="tool" id="remove">🗑 Remove home tile</button><button class="tool" id="reset">↺ Reset</button><button class="tool" id="export">⬇ Export board</button><button class="tool" id="import">⬆ Import board</button><input id="file" type="file" accept=".json" hidden></aside></main>
-<footer class="foot"><button class="home" id="home">⌂ Home</button><button id="sign2">🤟 Sign language</button><button id="if2">↔ If–Then</button><button id="theme2">☾ Theme</button></footer></div><div id="shade" class="shade"><div id="modal" class="modal"></div></div>
 <script>
-const T={en:{want:"want",toeat:"to eat",feel:"feel",am:"am",eat:"eat",play:"play",go:"go",say:"say",like:"like",dont:"don't like",more:"more",help:"help",stop:"stop",yes:"yes",no:"no",please:"please",thanks:"thank you",what:"what",where:"where",who:"who",when:"when",why:"why",how:"how",happy:"happy",sad:"sad",tired:"tired",hungry:"hungry",thirsty:"thirsty",food:"food",bathroom:"bathroom",home:"home",school:"school",people:"people",family:"family",friend:"friend",time:"time",good:"good",bad:"bad",apple:"apple",banana:"banana",cheese:"cheese",sandwich:"sandwich",cookie:"cookie",orange:"orange",water:"water",juice:"juice",milk:"milk",music:"music",finished:"finished",wait:"wait",open:"open",close:"close",and:"and",or:"or",but:"but",because:"because",not:"not",in:"in",on:"on",up:"up",down:"down",with:"with",for:"for",out:"out",to:"to",same:"same",different:"different",fast:"fast",slow:"slow",big:"big",little:"little",now:"now",today:"today",tomorrow:"tomorrow",later:"later",drink:"drink",rest:"rest",toy:"toy",computer:"computer",outside:"outside",vacation:"vacation",car:"car",bus:"bus",break:"break",pain:"pain",doctor:"doctor",scared:"scared",angry:"angry",frustrated:"frustrated",excited:"excited",confused:"confused",sick:"sick",ready:"ready",notready:"not ready",my:"my",you:"you",we:"we",I:"I"},
-es:{want:"quiero",feel:"siento",eat:"comer",play:"jugar",go:"ir",help:"ayuda",stop:"parar",yes:"sí",no:"no",please:"por favor",thanks:"gracias",what:"qué",where:"dónde",who:"quién",when:"cuándo",why:"por qué",how:"cómo",happy:"feliz",sad:"triste",hungry:"hambre",food:"comida",bathroom:"baño",home:"casa",school:"escuela",apple:"manzana",banana:"plátano",water:"agua",finished:"terminado",now:"ahora",today:"hoy",tomorrow:"mañana",drink:"beber"},
-fr:{want:"veux",feel:"ressens",eat:"manger",play:"jouer",go:"aller",help:"aide",stop:"arrêter",yes:"oui",no:"non",please:"s'il vous plaît",thanks:"merci",what:"quoi",where:"où",who:"qui",when:"quand",why:"pourquoi",how:"comment",happy:"heureux",sad:"triste",hungry:"faim",food:"nourriture",bathroom:"toilettes",home:"maison",school:"école",apple:"pomme",banana:"banane",water:"eau",finished:"terminé",now:"maintenant",today:"aujourd'hui",tomorrow:"demain",drink:"boire"}};
-const emoji={I:"🧍",want:"🤲",toeat:"🍽️",feel:"🙂",am:"👤",eat:"🍽️",play:"🎮",go:"➡️",say:"💬",like:"❤️",dont:"❌",more:"➕",help:"🆘",stop:"🛑",yes:"✅",no:"❌",please:"🙏",thanks:"🙏",what:"❓",where:"📍",who:"👤",when:"🕒",why:"❔",how:"❔",happy:"😃",sad:"😢",tired:"😴",hungry:"🍽️",thirsty:"🥤",food:"🍎",bathroom:"🚻",home:"🏠",school:"🏫",people:"👥",family:"👨‍👩‍👧",friend:"🧑‍🤝‍🧑",time:"🕒",good:"👍",bad:"👎",apple:"🍎",banana:"🍌",cheese:"🧀",sandwich:"🥪",cookie:"🍪",orange:"🍊",water:"💧",juice:"🧃",milk:"🥛",music:"🎵",finished:"🙌",wait:"✋",open:"🚪",close:"🚪",and:"➕",or:"🔀",but:"↔️",because:"💬",not:"❌",in:"📥",on:"⬆️",up:"⬆️",down:"⬇️",with:"🤝",for:"➡️",out:"🚪",to:"➡️",same:"🟰",different:"🔀",fast:"🏃",slow:"🐢",big:"⬆️",little:"⬇️",now:"⏱️",today:"📅",tomorrow:"📅",later:"⏳",drink:"🥤",rest:"🛋️",toy:"🧸",computer:"💻",outside:"🌳",vacation:"🏖️",car:"🚗",bus:"🚌",break:"⏸️",pain:"🩹",doctor:"🩺",scared:"😨",angry:"😠",frustrated:"😣",excited:"🤩",confused:"😕",sick:"🤒",ready:"👍",notready:"⏳",my:"🙋",you:"🧑‍🤝‍🧑",we:"👥"};
-const cat={core:"#f5bd91",verb:"#b9e4bd",social:"#f4b5d0",function:"#b9e3f4",question:"#dce1e8",descriptor:"#d2c4ee",category:"#f8e59d"};
-function node(id,label,catkey,children=[],em=null){return{id,label,catkey,children,em:em||emoji[id]||"🔹"}}
-let roots=[
-node("I","I","core",[node("my","my","core"),node("we","we","core"),node("you","you","core")]),node("want","want","core",[node("toeat","to eat","verb",[node("food","food","category",[node("apple","apple","category"),node("banana","banana","category"),node("cheese","cheese","category"),node("sandwich","sandwich","category"),node("cookie","cookie","category"),node("orange","orange","category"),node("water","water","category"),node("juice","juice","category"),node("milk","milk","category")]),node("eat","eat","verb")]),node("help","help","verb"),node("more","more","core"),node("drink","drink","verb",[node("water","water","category"),node("juice","juice","category"),node("milk","milk","category")]),node("play","play","verb",[node("toy","toy","category"),node("computer","computer","category"),node("outside","outside","category")]),node("break","break","category")]),
-node("feel","feel","core",[node("happy","happy","descriptor"),node("sad","sad","descriptor"),node("angry","angry","descriptor"),node("tired","tired","descriptor"),node("scared","scared","descriptor"),node("frustrated","frustrated","descriptor"),node("excited","excited","descriptor"),node("confused","confused","descriptor"),node("sick","sick","descriptor"),node("pain","pain","category")]),
-node("am","am","core",[node("happy","happy","descriptor"),node("sad","sad","descriptor"),node("tired","tired","descriptor"),node("hungry","hungry","descriptor"),node("thirsty","thirsty","descriptor"),node("sick","sick","descriptor"),node("ready","ready","descriptor"),node("notready","not ready","descriptor")]),
-node("eat","eat","verb",[node("food","food","category",[node("apple","apple","category"),node("banana","banana","category"),node("cheese","cheese","category"),node("sandwich","sandwich","category"),node("cookie","cookie","category"),node("orange","orange","category")]),node("hungry","hungry","descriptor")]),
-node("play","play","verb",[node("toy","toy","category"),node("computer","computer","category"),node("outside","outside","category"),node("music","music","category")]),
-node("go","go","verb",[node("home","home","category"),node("school","school","category"),node("bathroom","bathroom","category"),node("outside","outside","category"),node("car","car","category"),node("bus","bus","category"),node("vacation","vacation","category")]),
-node("say","say","verb",[node("hello","hello","social",[],"👋"),node("thanks","thank you","social"),node("sorry","sorry","social",[],"🙏"),node("stop","stop","social"),node("help","help","verb")]),
-node("like","like","core",[node("music","music","category"),node("food","food","category"),node("toy","toy","category")]),node("dont","don't like","core",[node("music","music","category"),node("food","food","category")]),node("more","more","core",[node("later","later","category"),node("want","want","core")]),node("help","help","verb",[node("bathroom","bathroom","category"),node("pain","pain","category"),node("doctor","doctor","category")]),node("stop","stop","core",[node("break","break","category"),node("finished","finished","core")]),
-...(["yes","no","please","thanks","what","where","who","when","why","how","and","or","but","because","not","in","on","up","down","with","for","out","to","good","bad","same","different","fast","slow","big","little","people","family","friend","time","food","bathroom","home","school","music","finished","wait","open","close","choose","rest","drink"].map(id=>{let ck=( ["yes","no","please","thanks"].includes(id)?"social":(["what","where","who","when","why","how"].includes(id)?"question":(["and","or","but","because","not","in","on","up","down","with","for","out","to"].includes(id)?"function":(["good","bad","same","different","fast","slow","big","little"].includes(id)?"descriptor":"category"))));return node(id,id==="thanks"?"thank you":id,ck)}))
-];
-let sentence=[],muted=false,language="en",selected=null,teacher=false,defaultRoots=JSON.parse(JSON.stringify(roots));
-const $=id=>document.getElementById(id);function label(n){return (T[language]&&T[language][n.id])||n.label}function drawTile(n,el){let b=document.createElement("button");b.className="tile";b.style.setProperty("--c",cat[n.catkey]||"#d7e8ff");b.innerHTML=`<span class="pic">${n.em}</span><span>${label(n)}</span>`;b.onclick=()=>pick(n);el.appendChild(b)}
-function draw(){let g=$("grid");g.innerHTML="";roots.forEach(n=>drawTile(n,g));$("boardtitle").textContent=teacher?"TEACHER EDIT":"CORE VOCABULARY";$("crumb").textContent=`Home board • ${roots.length} tiles`}
-function drawSentence(){let el=$("words");el.innerHTML="";sentence.forEach(w=>{let s=document.createElement("span");s.className="chip";s.textContent=w;el.appendChild(s)})}
-function speak(t){if(muted||!t)return;try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang={en:"en-US",es:"es-ES",fr:"fr-FR"}[language];speechSynthesis.speak(u)}catch(e){}}
-function pick(n){sentence.push(label(n));drawSentence();speak(label(n));if(n.children?.length){selected=n;branch(n)}else hideBranch()}
-function branch(n){$("branchname").textContent=label(n)+" • choices";let g=$("branchgrid");g.innerHTML="";n.children.forEach(c=>drawTile(c,g));$("branch").classList.add("show")}
-function hideBranch(){$("branch").classList.remove("show");selected=null}
-$("back").onclick=hideBranch;$("play").onclick=()=>speak(sentence.join(" "));$("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"🔇 Muted":"🔊 Sound";if(muted)speechSynthesis.cancel()};$("undo").onclick=()=>{sentence.pop();drawSentence()};$("clear").onclick=()=>{sentence=[];drawSentence();hideBranch()};$("home").onclick=hideBranch;
-$("theme").onclick=$("theme2").onclick=()=>document.body.classList.toggle("dark");$("lang").onchange=e=>{language=e.target.value;draw();drawSentence();if(selected)branch(selected)};
-function showModal(title,body){$("modal").innerHTML=`<h2>${title}</h2>${body}`;$("shade").classList.add("show")}function closeModal(){ $("shade").classList.remove("show")}window.closeModal=closeModal;
-$("sign").onclick=$("sign2").onclick=()=>showModal("🤟 Sign-language section",`<p>This space is intended for reviewed sign-language video/image references. Demonstrations are placeholders until reviewed by fluent signers or qualified specialists.</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${["eat","please","thank you","help","stop","more","bathroom","yes","no"].map(w=>`<div style="text-align:center;padding:12px;border:1px solid #ddd;border-radius:10px"><div style="font-size:38px">🤟</div>${w}<small> reference placeholder</small></div>`).join("")}</div><div class="modalbuttons"><button onclick="closeModal()">Close</button></div>`);
-$("ifthen").onclick=$("if2").onclick=()=>{let opts=roots.map(n=>`<option>${n.em} ${n.label}</option>`).join("");showModal("↔ If–Then chart",`<p>Choose the visual words for each side.</p><div class="chart"><div class="chartbox"><h3>IF</h3><select id="ifp">${opts}</select></div><div class="chartbox"><h3>THEN</h3><select id="thenp">${opts}</select></div></div><div class="modalbuttons"><button onclick="document.getElementById('ifout').textContent=document.getElementById('ifp').value+' → '+document.getElementById('thenp').value">Show chart</button><button onclick="closeModal()">Close</button></div><div id="ifout"></div>`)};
-$("keyboard").onclick=()=>showModal("⌨️ Type and spell",`<input id="typing" placeholder="Type a message…"><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:10px 0">${"qwertyuiopasdfghjklzxcvbnm".split("").map(k=>`<button onclick="document.getElementById('typing').value+= '${k}'">${k}</button>`).join("")}<button onclick="document.getElementById('typing').value+=' '">Space</button></div><div class="modalbuttons"><button onclick="sentence.push(document.getElementById('typing').value);drawSentence();speak(document.getElementById('typing').value);close()">Add to sentence</button><button onclick="closeModal()">Close</button></div>`);
-$("add").onclick=()=>showModal("＋ Add home tile",`<label>Label<input id="nw" placeholder="e.g. I went"></label><label>Emoji<input id="ne" placeholder="🚌"></label><label>Category<select id="nc"><option value="core">Core</option><option value="verb">Action</option><option value="social">Social</option><option value="descriptor">Descriptor</option><option value="category">Category</option></select></label><div class="modalbuttons"><button onclick="roots.push({id:'custom'+Date.now(),label:document.getElementById('nw').value,em:document.getElementById('ne').value||'🔹',catkey:document.getElementById('nc').value,children:[]});save();draw();close()">Add</button><button onclick="closeModal()">Cancel</button></div>`);
-$("remove").onclick=()=>showModal("Remove home tile",`<select id="rm">${roots.map((n,i)=>`<option value="${i}">${n.em} ${n.label}</option>`).join("")}</select><div class="modalbuttons"><button onclick="roots.splice(+document.getElementById('rm').value,1);save();draw();close()">Remove selected</button><button onclick="closeModal()">Cancel</button></div>`);
-function save(){try{localStorage.setItem("talkTogetherBoard",JSON.stringify(roots))}catch(e){}}try{let saved=localStorage.getItem("talkTogetherBoard");if(saved)roots=JSON.parse(saved)}catch(e){}
-$("reset").onclick=()=>{if(confirm("Restore the default board?")){roots=JSON.parse(JSON.stringify(defaultRoots));save();draw();sentence=[];drawSentence();hideBranch()}};
-$("export").onclick=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(roots,null,2)],{type:"application/json"}));a.download="talktogether-vocabulary.json";a.click()};
-$("import").onclick=()=> $("file").click();$("file").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{roots=JSON.parse(r.result);save();draw();alert("Imported")}catch{alert("Invalid file")}};r.readAsText(f)};
-$("shade").addEventListener("click",e=>{if(e.target===$("shade"))closeModal()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});draw();drawSentence();
-</script></body></html>
+/* =====================================================================
+   FIREBASE SETUP  —  paste your project's web config below.
+   Firebase console → Project settings → Your apps → Web app → SDK config.
+   Until these are filled in, the app runs in LOCAL MODE (browser storage only).
+   Needed in your Firebase project: Firestore Database + Cloud Storage.
+   If you use Firebase Auth rules, enable Anonymous sign-in (or add your own
+   sign-in where marked below) and update the Firestore/Storage security rules.
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey:            "YOUR_FIREBASE_API_KEY",
+  authDomain:        "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId:         "YOUR_PROJECT_ID",
+  storageBucket:     "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId:             "YOUR_APP_ID"
+};
+const FIREBASE_DOC_PATH   = ["talktogether", "state"];
+const FIREBASE_IMAGE_DIR  = "talktogether-images";
+const FIREBASE_SDK        = "10.12.2";
+const FIREBASE_ENABLED = !!FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("YOUR_");
+const IMAGE_SIZE = 256;      // every uploaded image is compressed to 256x256
+const HOLD_MS = 700;         // how long admin controls must be held
+
+/* =====================================================================
+   QUICK PICKS — EASY TO EDIT
+   Each list is made of ["emoji","label"] pairs. Add, remove or reorder freely.
+   Optional 3rd value: an image URL, e.g. ["🚌","bus","https://example.com/bus.png"].
+     choice   → the My Choices tile editor
+     schedule → the Schedule "add item" menu
+     lunch    → the Lunch "add item" menu
+   In the Schedule/Lunch menus the Quick Picks automatically get smaller as the
+   "Past items" list grows (tune the two numbers below).
+   ===================================================================== */
+const QUICK_PICKS = {
+  choice: [["🍽️","eat"],["🥤","drink"],["🚻","bathroom"],["🆘","help"],["🛑","stop"],["🎮","play"],["🙌","all done"],["🧸","toy"],["📺","TV"],["🎵","music"],["🛏️","rest"],["🌳","outside"],["😢","sad"],["😃","happy"],["😴","tired"],["🤗","hug"],["🍎","snack"],["💧","water"],["🧼","wash hands"],["🏠","home"]],
+  schedule: [["🛏️","wake up"],["🪥","brush teeth"],["👕","get dressed"],["🍳","breakfast"],["🎒","backpack"],["🚌","bus"],["🏫","school"],["📚","reading"],["✏️","writing"],["🔢","math"],["🎨","art"],["🎵","music"],["🏃","gym"],["🧼","wash hands"],["🍽️","lunch"],["🌳","recess"],["🧩","centers"],["💻","computer"],["🧘","calm time"],["🗣️","speech"],["🩺","nurse"],["🧹","clean up"],["🍎","snack"],["🧥","coat on"],["🏠","go home"],["🛁","bath"],["😴","nap"],["🎮","free time"],["🎬","movie"],["🥣","dinner"]],
+  lunch: [["🍕","pizza"],["🍗","chicken nuggets"],["🥪","sandwich"],["🧀","grilled cheese"],["🍝","pasta"],["🌭","hot dog"],["🍔","burger"],["🌮","taco"],["🌯","burrito"],["🍟","fries"],["🥗","salad"],["🥣","soup"],["🍚","rice"],["🍳","egg"],["🥞","pancakes"],["🍎","apple"],["🍌","banana"],["🍇","grapes"],["🥕","carrots"],["🥛","milk"],["🧃","juice"],["🍪","cookie"],["🍦","ice cream"],["🥨","pretzel"],["🍿","popcorn"]]
+};
+const QUICK_SHRINK_PER_ITEM = 0.04;  // every saved "past item" shrinks Quick Picks by 4%…
+const QUICK_MIN_SCALE = 0.55;        // …but never below 55% of full size
+const SUG_CHOICE=QUICK_PICKS.choice, SUG_SCHED=QUICK_PICKS.schedule, SUG_LUNCH=QUICK_PICKS.lunch;
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const today=()=>new Date().toLocaleDateString("en-CA");
+function h(tag,a,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(a||{})){if(k==="class")e.className=v;else if(k==="style")e.style.cssText=v;else if(k.startsWith("on"))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}kids.flat(9).forEach(c=>{if(c==null||c===false)return;e.append(c.nodeType?c:document.createTextNode(c))});return e}
+const clone=o=>JSON.parse(JSON.stringify(o));
+let toastT;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),1500)}
+
+/* press-and-hold button: every admin control uses this so it can't be tapped by accident */
+function holdBtn(label,onHold,{cls="",ms=HOLD_MS,showHold=false}={}){
+  const b=h("button",{class:`hold ${cls}${showHold?" showhold":""}`},h("span",{class:"fill"}),h("span",{class:"lbl"},label));
+  let t=null;
+  const start=e=>{if(e.button>0)return;b.style.setProperty("--ms",ms+"ms");b.classList.add("holding");t=setTimeout(()=>{t=null;b.classList.remove("holding");onHold()},ms)};
+  const cancel=()=>{if(t){clearTimeout(t);t=null}b.classList.remove("holding")};
+  b.onpointerdown=start;b.onpointerup=cancel;b.onpointerleave=cancel;b.onpointercancel=cancel;b.oncontextmenu=e=>e.preventDefault();
+  b.onclick=e=>{e.preventDefault();toast("Press and hold this button")};
+  return b}
+
+/* ---------- data ---------- */
+const BGS=["#f5bd91","#b9e4bd","#f4b5d0","#b9e3f4","#d2c4ee","#f8e59d","#ffd0a8","#c9d8ee","#9fd3c7","#e8a5a5"];
+const PEOPLE=["🧑","👦","👧","👨","👩","🧑‍🦱","👩‍🦱","🧑‍🦰","👩‍🦰","👨‍🦰","🧑‍🦳","🧑‍🦲","👱","🧔","👵","👴","🧒","👶","🧑‍🦽","🧑‍🎓"];
+const TONES=[["","#f7cf46"],["🏻","#fadcbc"],["🏼","#e0bb95"],["🏽","#bf8f68"],["🏾","#9b643d"],["🏿","#594539"]];
+const tone=(e,t)=>{if(!t)return e;const c=[...e];c.splice(1,0,t);return c.join("")};
+const avatarOf=u=>tone(u.emoji,u.skin);
+const blankTile=()=>({emoji:"",img:null,label:""});
+const newPages=()=>[{name:"general",tiles:[{emoji:"🍽️",img:null,label:"eat"},{emoji:"🥤",img:null,label:"drink"},{emoji:"🚻",img:null,label:"bathroom"},{emoji:"🆘",img:null,label:"help"},{emoji:"🛑",img:null,label:"stop"},{emoji:"🎮",img:null,label:"play"}]}];
+const newUser=(name,bg,emoji,skin)=>({id:uid(),name,bg,emoji,skin,talkMode:"simple",pages:newPages(),goal:{img:null,label:"",count:6,stars:0}});
+const defaultState=()=>({v:3,users:[],guests:[],schedule:{lib:[],todayIds:[],done:[],date:""},lunch:{lib:[],todayIds:[],date:""}});
+function migrate(s){const d=defaultState();s=Object.assign(d,s||{});s.schedule=Object.assign(d.schedule,s.schedule||{});s.lunch=Object.assign(d.lunch,s.lunch||{});
+  s.users.forEach(u=>{u.talkMode=u.talkMode||"simple";u.pages=u.pages&&u.pages.length?u.pages:newPages();u.pages.forEach(p=>{while(p.tiles.length<6)p.tiles.push(blankTile())});u.goal=Object.assign({img:null,label:"",count:6,stars:0},u.goal||{})});return s}
+let state;try{state=migrate(JSON.parse(localStorage.getItem("tt_state")||"null"))}catch(e){state=defaultState()}
+let prefs={muted:false,dark:false,lang:"en"};try{Object.assign(prefs,JSON.parse(localStorage.getItem("tt_prefs")||"{}"))}catch(e){}
+if(prefs.lang!=="es")prefs.lang="en";
+const savePrefs=()=>{try{localStorage.setItem("tt_prefs",JSON.stringify(prefs))}catch(e){}};
+let fb=null,saveTimer=null;
+function localSave(){try{localStorage.setItem("tt_state",JSON.stringify(state))}catch(e){alert("Browser storage is full. Connect Firebase or remove some images.")}}
+function save(){localSave();if(!fb||!fb.ready)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{fb.fs.setDoc(fb.ref,clone(state)).catch(e=>console.warn("Firestore save failed",e))},500)}
+
+/* ---------- firebase ---------- */
+async function initFirebase(){
+  if(!FIREBASE_ENABLED)return;
+  try{
+    const base=`https://www.gstatic.com/firebasejs/${FIREBASE_SDK}/`;
+    const [app,fs,st]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-firestore.js"),import(base+"firebase-storage.js")]);
+    const a=app.initializeApp(FIREBASE_CONFIG);
+    /* OPTIONAL: sign in here if your security rules require it, e.g.
+       const auth=await import(base+"firebase-auth.js"); await auth.signInAnonymously(auth.getAuth(a)); */
+    fb={fs,st,db:fs.getFirestore(a),storage:st.getStorage(a),ready:false};
+    fb.ref=fs.doc(fb.db,...FIREBASE_DOC_PATH);
+    const snap=await fs.getDoc(fb.ref);
+    if(snap.exists()){state=migrate(snap.data());localSave();render()}else await fs.setDoc(fb.ref,clone(state));
+    fb.ready=true;
+    fs.onSnapshot(fb.ref,s=>{if(!s.exists()||s.metadata.hasPendingWrites)return;const n=migrate(s.data());if(JSON.stringify(n)!==JSON.stringify(state)){state=n;localSave();render()}});
+  }catch(e){console.warn("Firebase unavailable, using local mode",e);fb=null}
+}
+
+/* ---------- images: always compressed to 256x256 BEFORE upload ---------- */
+function compressImage(file){return new Promise((res,rej)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const c=document.createElement("canvas");c.width=c.height=IMAGE_SIZE;const x=c.getContext("2d");
+    const s=Math.min(img.width,img.height),sx=(img.width-s)/2,sy=(img.height-s)/2;
+    x.drawImage(img,sx,sy,s,s,0,0,IMAGE_SIZE,IMAGE_SIZE);URL.revokeObjectURL(url);
+    let d=c.toDataURL("image/webp",.85);if(!d.startsWith("data:image/webp"))d=c.toDataURL("image/jpeg",.85);res(d)};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Could not read that image"))};img.src=url})}
+async function uploadImage(dataUrl){
+  if(!(fb&&fb.ready))return dataUrl;
+  const r=fb.st.ref(fb.storage,`${FIREBASE_IMAGE_DIR}/${uid()}`);
+  await fb.st.uploadString(r,dataUrl,"data_url");return fb.st.getDownloadURL(r)}
+
+/* ---------- speech ---------- */
+function speak(t,done){
+  let fin=false;const end=()=>{if(!fin){fin=true;done&&done()}};
+  if(prefs.muted||!t||!("speechSynthesis"in window)){setTimeout(end,900);return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=prefs.lang==="es"?"es-ES":"en-US";u.onend=end;u.onerror=end;speechSynthesis.speak(u);setTimeout(end,9000)}catch(e){setTimeout(end,900)}}
+function speakHL(el,t){el.classList.add("hl");speak(t,()=>el.classList.remove("hl"))}
+
+/* ---------- UI state ---------- */
+const ui={screen:"users",userId:null,page:0,edit:false,hideHeader:false,lunchChoice:null,sentence:[],stack:[],forceHome:false,pop:null};
+const curUser=()=>state.users.find(u=>u.id===ui.userId);
+function nav(screen){ui.screen=screen;ui.edit=false;ui.page=0;ui.lunchChoice=null;ui.sentence=[];ui.stack=[];ui.forceHome=false;render()}
+function ensureToday(){const t=today();[state.schedule,state.lunch].forEach(s=>{if(s.date!==t&&(s.todayIds.length||(s.done&&s.done.length))){s.todayIds=[];if(s.done)s.done=[];save()}})}
+const ready=s=>s.date===today()&&s.todayIds.length>0;
+
+/* ---------- modal ---------- */
+let modalFn=null;
+function showModal(fn){modalFn=fn;refreshModal()}
+function refreshModal(){const s=$("shade"),old=s.querySelector(".modal"),st=old?old.scrollTop:0;s.innerHTML="";const m=h("div",{class:"modal"},modalFn());s.append(m);s.classList.add("show");m.scrollTop=st}
+function closeModal(){$("shade").classList.remove("show");$("shade").innerHTML="";modalFn=null}
+$("shade").addEventListener("click",e=>{if(e.target===$("shade"))closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+
+/* ---------- emoji keyboard (on-screen picker) ---------- */
+const EMOJI_CATS=[["😀","faces & hands","😀 😃 😄 😁 😆 😅 😂 🙂 😉 😊 😍 😎 🤩 🥳 😴 😢 😭 😠 😡 😨 😱 🤒 🤕 😷 🥵 🥶 😕 😣 😖 😮 🤔 🤗 😔 🙌 👍 👎 👏 🙏 ✋ 👋 ✌️ 🤟 👊 ❤️ 💙 ⭐ 🌟"],
+ ["🧑","people","🧑 👦 👧 👨 👩 👶 🧒 👵 👴 🧑‍🏫 🧑‍⚕️ 🧑‍🎓 👨‍👩‍👧 👥 🧑‍🤝‍🧑 🚶 🏃 🧘 🛌 🙋 🙅 🙆"],
+ ["🍎","food & drink","🍎 🍌 🍊 🍇 🍓 🍉 🍐 🍒 🥕 🥦 🌽 🥔 🥗 🍕 🍔 🌭 🍟 🌮 🌯 🥪 🍝 🍜 🍚 🥣 🍗 🥩 🍳 🧀 🥞 🍞 🥨 🍪 🍩 🧁 🍰 🍦 🍿 🥛 🧃 💧 🥤 ☕ 🍴 🥄"],
+ ["🐶","animals","🐶 🐱 🐭 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦉 🦋 🐛 🐝 🐢 🐠 🐬 🐳 🐴 🦄 🐘 🦒"],
+ ["🎮","play & fun","🎮 🧸 🧩 🎨 🖍️ ✏️ 📚 📖 🎵 🎶 🎤 🎸 🥁 ⚽ 🏀 🏈 ⚾ 🎾 🏐 🪁 🛝 🚲 🛴 🏊 🎬 📺 🎲 🪀 🎈 🎉 🎁"],
+ ["🏠","places & travel","🏠 🏫 🏥 🏪 🌳 🏞️ 🏖️ 🚗 🚌 🚐 🚕 🚂 ✈️ 🚀 🚻 🛁 🚿 🛏️ 🪥 🧼 🚪 🪑 🛋️ ⛅ ☀️ 🌧️ ❄️"],
+ ["💻","things","💻 📱 🎧 📷 🔑 🎒 👕 👖 👟 🧥 🧦 🧢 👓 ⌚ 💡 🔔 📞 ✉️ 🧹 🗑️ 🩹 💊 🩺 🌡️ 🧴 🧻 🪣 ⏰ 📅 🕒"],
+ ["✅","symbols","✅ ❌ ➕ ➖ ➡️ ⬅️ ⬆️ ⬇️ 🔄 ⏸️ ▶️ ⏹️ 🛑 ⚠️ ❓ ❗ 🆘 💬 🔊 🔇 ⏳ ⏱️ 🟰 🔀"]];
+let emojiCat=0;
+function emojiPicker(onPick){
+  const wrap=h("div",{});
+  const draw=()=>{wrap.innerHTML="";
+    wrap.append(h("div",{class:"cats"},EMOJI_CATS.map(([ic,name],i)=>h("button",{class:i===emojiCat?"on":"",title:name,onclick:()=>{emojiCat=i;draw()}},ic))),
+      h("div",{class:"egrid"},EMOJI_CATS[emojiCat][2].split(" ").map(e=>h("button",{class:"em",onclick:()=>onPick(e)},e))))};
+  draw();return wrap}
+
+/* image picker used by every form: holds the compressed image until Save */
+function imagePicker(f){
+  const wrap=h("div",{}),file=h("input",{type:"file",accept:"image/*",style:"display:none"});
+  const pv=h("div",{class:"pv"});
+  const draw=()=>{pv.innerHTML="";const src=f.pending||f.img;if(src)pv.append(h("img",{src}),h("button",{onclick:()=>{f.pending=null;f.img=null;draw()}},"Remove image"))};
+  file.onchange=async()=>{if(!file.files[0])return;try{f.pending=await compressImage(file.files[0]);draw()}catch(e){alert(e.message)}};
+  draw();wrap.append(file,h("button",{onclick:()=>file.click()},"📷 Upload image (auto-resized to 256×256)"),pv);return wrap}
+async function finishImage(f){if(f.pending){f.img=await uploadImage(f.pending);f.pending=null}}
+
+
+/* generic item form: image upload first, then label, quick picks and emoji keyboard */
+function itemForm(item,onSave,{title="Edit icon",allowEmpty=false,suggest=[]}={}){
+  const f={label:item?item.label:"",emoji:item?item.emoji:"",img:item?item.img:null,pending:null};
+  const prev=h("div",{class:"prev"},f.emoji||"🔹");
+  const lab=h("input",{type:"text",value:f.label,placeholder:"What it says",oninput:e=>f.label=e.target.value});
+  const emi=h("input",{type:"text",value:f.emoji,placeholder:"…or paste an emoji",oninput:e=>{f.emoji=e.target.value;prev.textContent=f.emoji||"🔹"}});
+  const setEmoji=(e,l)=>{f.emoji=e;emi.value=e;prev.textContent=e;if(l&&(!f.label.trim()||suggest.some(s=>s[1]===f.label))){f.label=l;lab.value=l}};
+  const body=[h("h2",{},title),
+    h("label",{style:"margin-top:0"},"Upload an image"),imagePicker(f),
+    h("div",{class:"row"},prev,h("div",{style:"flex:1;min-width:200px"},h("label",{style:"margin-top:0"},"Label (spoken aloud)"),lab)),
+    suggest.length&&h("div",{},h("label",{},"Quick picks"),h("div",{class:"sug"},suggest.map(([e,l])=>h("button",{class:"chipbtn",onclick:()=>setEmoji(e,l)},e+" "+l)))),
+    h("label",{},"…or choose an emoji"),emojiPicker(e=>setEmoji(e)),emi,
+    h("div",{class:"row",style:"margin-top:14px"},
+      h("button",{class:"primary",onclick:async e=>{if(!allowEmpty&&!f.label.trim()&&!f.emoji&&!f.img&&!f.pending){alert("Add a label, emoji or image.");return}
+        e.target.disabled=true;e.target.textContent="Saving…";try{await finishImage(f)}catch(err){alert("Image upload failed: "+err.message);refreshModal();return}
+        onSave({label:f.label.trim(),emoji:f.emoji.trim(),img:f.img||null})}},"Save"),
+      h("button",{onclick:closeModal},"Cancel"))];
+  showModal(()=>body)}
+
+/* ---------- user onboarding / editing ---------- */
+function userForm(user){
+  const f=user?{name:user.name,bg:user.bg,emoji:user.emoji,skin:user.skin}:{name:"",bg:BGS[0],emoji:"🧑",skin:""};
+  showModal(()=>[h("h2",{},user?"Edit user":"New user"),
+    h("div",{class:"row",style:"justify-content:center"},h("div",{class:"av",style:`--s:110px;background:${f.bg}`},tone(f.emoji,f.skin))),
+    h("label",{},"Name"),h("input",{type:"text",value:f.name,placeholder:"Type the user's name",oninput:e=>f.name=e.target.value}),
+    h("label",{},"Background color"),h("div",{class:"swatches"},BGS.map(c=>h("button",{class:"sw"+(c===f.bg?" on":""),style:`background:${c}`,onclick:()=>{f.bg=c;refreshModal()}})),
+      h("input",{type:"color",value:f.bg,style:"width:48px;height:44px;padding:0;border:none",oninput:e=>{f.bg=e.target.value},onchange:refreshModal})),
+    h("label",{},"Person"),h("div",{class:"emojis"},PEOPLE.map(p=>h("button",{class:"em"+(p===f.emoji?" on":""),onclick:()=>{f.emoji=p;refreshModal()}},tone(p,f.skin)))),
+    h("label",{},"Skin tone"),h("div",{class:"tones"},TONES.map(([t,c])=>h("button",{class:"sw"+(t===f.skin?" on":""),style:`background:${c}`,onclick:()=>{f.skin=t;refreshModal()}}))),
+    h("div",{class:"row",style:"margin-top:14px"},
+      h("button",{class:"primary",onclick:()=>{if(!f.name.trim()){alert("Please type a name.");return}
+        if(user)Object.assign(user,{name:f.name.trim(),bg:f.bg,emoji:f.emoji,skin:f.skin});else state.users.push(newUser(f.name.trim(),f.bg,f.emoji,f.skin));
+        save();closeModal();render()}},"Save"),
+      user&&h("button",{class:"danger",onclick:()=>{if(confirm(`Delete ${user.name} and all of their boards?`)){state.users=state.users.filter(u=>u!==user);if(ui.userId===user.id)ui.userId=null;save();closeModal();if(!ui.userId)ui.screen="users";render()}}},"Delete user"),
+      h("button",{onclick:closeModal},"Cancel"))])}
+
+/* ---------- import / export ---------- */
+function exportData(){h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"})),download:"talktogether-data.json"}).click()}
+function importData(){const i=h("input",{type:"file",accept:".json"});i.onchange=()=>{const r=new FileReader();r.onload=()=>{try{state=migrate(JSON.parse(r.result));save();ui.userId=null;nav("users")}catch(e){alert("That file isn't valid.")}};r.readAsText(i.files[0])};i.click()}
+
+/* ---------- header: everything in one line at the top ---------- */
+const CAN_EDIT={users:1,board:1,goal:1,schedule:1,lunch:1,talk:1};
+function topbar(){
+  const u=curUser();
+  return h("div",{class:"top"},
+    ui.screen!=="users"&&h("button",{onclick:()=>{if(ui.screen==="menu"){ui.userId=null;nav("users")}else nav("menu")}},"← Back"),
+    h("div",{class:"title"},u&&ui.screen!=="users"?[h("span",{class:"av",style:`--s:40px;background:${u.bg}`},avatarOf(u)),u.name]:"TalkTogether"),
+    CAN_EDIT[ui.screen]&&!ui.edit&&holdBtn("✏️ Edit",()=>{ui.edit=true;ui.lunchChoice=null;render()},{cls:"primary",showHold:true}),
+    ui.screen==="users"&&h("details",{class:"dd"},h("summary",{},"💾 Data ▾"),h("div",{class:"ddmenu"},holdBtn("⬇ Export",exportData,{showHold:true}),holdBtn("⬆ Import",importData,{showHold:true}))),
+    h("button",{onclick:()=>{prefs.muted=!prefs.muted;savePrefs();if(prefs.muted&&"speechSynthesis"in window)speechSynthesis.cancel();render()},"aria-label":"Sound"},prefs.muted?"🔇":"🔊"),
+    holdBtn("▲ Hide",()=>{ui.hideHeader=true;render()},{showHold:true}))}
+/* bottom corners: language (left) and theme (right) — hidden along with the header */
+function footbar(){return h("div",{class:"foot"},
+  h("select",{"aria-label":"Language",onchange:e=>{prefs.lang=e.target.value;savePrefs();render()}},[["en","English"],["es","Español"]].map(([v,n])=>h("option",{value:v,selected:prefs.lang===v},n))),
+  h("button",{onclick:()=>{prefs.dark=!prefs.dark;savePrefs();render()}},prefs.dark?"☀ Light theme":"☾ Dark theme"))}
+function editbar(){return h("div",{class:"editbar"},"✏️ Admin editing — changes save automatically",h("button",{class:"ok",onclick:()=>{ui.edit=false;ui.lunchChoice=null;render()}},"✔ Done"))}
+
+/* ---------- drag to reorder ---------- */
+function sortable(box,onDone){
+  box.querySelectorAll(".grip").forEach(g=>{g.onpointerdown=e=>{e.preventDefault();const row=g.closest("[data-id]");row.classList.add("dragging");g.setPointerCapture(e.pointerId);
+    const move=ev=>{let before=null;for(const c of [...box.children].filter(c=>c!==row&&c.dataset.id)){const r=c.getBoundingClientRect();if(ev.clientY<r.top+r.height/2){before=c;break}}box.insertBefore(row,before)};
+    const up=()=>{g.removeEventListener("pointermove",move);g.removeEventListener("pointerup",up);g.removeEventListener("pointercancel",up);row.classList.remove("dragging");onDone([...box.children].filter(c=>c.dataset.id).map(c=>c.dataset.id))};
+    g.addEventListener("pointermove",move);g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up)}})}
+
+/* ---------- screens ---------- */
+function usersScreen(){
+  const addBtn=h("button",{class:"tile ucard",onclick:()=>userForm(null)},h("span",{class:"pic"},"➕"),"Add user");
+  if(!state.users.length)return h("div",{class:"screen",style:"align-items:center;justify-content:center;text-align:center"},
+    h("div",{style:"font-size:28px;font-weight:900"},"Welcome to TalkTogether"),h("div",{class:"hint"},"Add the first user to get started."),
+    h("button",{class:"primary big",onclick:()=>userForm(null)},"➕ Add first user"));
+  return h("div",{class:"screen"},h("div",{class:"hint",style:"font-size:20px"},ui.edit?"Tap a person to edit them":"Who is using TalkTogether?"),
+    h("div",{class:"grid ucards"},state.users.map(u=>h("button",{class:"tile ucard",onclick:()=>{if(ui.edit)userForm(u);else{ui.userId=u.id;nav("menu")}}},
+      h("span",{class:"av",style:`--s:96px;background:${u.bg}`},avatarOf(u)),u.name,ui.edit&&h("small",{},"✎ edit"))),addBtn))}
+
+function menuScreen(){
+  const opts=[["board","🧩","My Choices","#f5bd91"],["goal","⭐","Working Towards","#f8e59d"],["schedule","📅","Schedule","#b9e3f4"],["lunch","🍽️","Lunch","#b9e4bd"],["talk","💬","Talk","#d2c4ee"]];
+  return h("div",{class:"screen"},h("div",{class:"menu"},opts.map(([k,e,l,c])=>h("button",{class:"tile",style:`--c:${c}`,onclick:()=>nav(k)},h("span",{class:"pic"},e),l))))}
+
+function tileEl(t,cls=""){return h("button",{class:"tile "+cls,style:`--c:${t.c||"#dbe7f7"}`},t.img?h("img",{src:t.img,alt:""}):h("span",{class:"pic"},t.emoji||""),t.label&&h("span",{},t.label))}
+
+/* --- copy a page from another user --- */
+function copyPageModal(u){
+  const others=state.users.filter(x=>x.id!==u.id);
+  const pickUser=()=>showModal(()=>[h("h2",{},"Copy a page — choose a user"),!others.length&&h("div",{class:"hint"},"There are no other users yet."),
+    others.map(o=>h("button",{class:"tile ucard",style:"flex-direction:row;width:100%;margin:6px 0;min-height:70px;justify-content:flex-start",onclick:()=>pickPage(o)},h("span",{class:"av",style:`--s:48px;background:${o.bg}`},avatarOf(o)),o.name)),
+    h("button",{onclick:closeModal},"Cancel")]);
+  const pickPage=o=>showModal(()=>[h("h2",{},`Copy a page from ${o.name}`),
+    o.pages.map(p=>h("button",{class:"lrow",style:"width:100%;display:flex;align-items:center;gap:10px;justify-content:flex-start",onclick:()=>{u.pages.push(clone(p));save();ui.page=u.pages.length-1;closeModal();render()}},
+      h("b",{class:p.name==="untitled"?"untitled":""},p.name),h("span",{class:"mini"},p.tiles.filter(t=>t.emoji||t.img).map(t=>t.img?"🖼️":t.emoji)))),
+    h("div",{class:"row"},h("button",{onclick:pickUser},"← Back"),h("button",{onclick:closeModal},"Cancel"))]);
+  pickUser()}
+function addPageMenu(u){
+  showModal(()=>[h("h2",{},"Add a page"),
+    h("div",{class:"row",style:"flex-direction:column;align-items:stretch"},
+      h("button",{class:"big",onclick:()=>{u.pages.push({name:"untitled",tiles:Array.from({length:6},blankTile)});save();ui.page=u.pages.length-1;closeModal();render()}},"➕ New blank page"),
+      h("button",{class:"big",onclick:()=>{closeModal();copyPageModal(u)}},"📋 Copy from another user…"),
+      h("button",{onclick:closeModal},"Cancel"))])}
+
+/* --- 1. Simplified choice board --- */
+function boardScreen(){
+  const u=curUser(),people=[...state.users.map(x=>({id:x.id,name:x.name,bg:x.bg,em:avatarOf(x)})),...state.guests.map(g=>({id:g.id,name:g.name,bg:"#e3e7ee",em:"🧑‍💼",guest:true}))];
+  const pp=Math.max(1,Math.ceil(people.length/6)),total=u.pages.length+pp;
+  ui.page=Math.min(ui.page,total-1);
+  const isPeople=ui.page>=u.pages.length,pg=u.pages[ui.page];
+  const kids=[];
+  if(!isPeople){
+    const head=h("div",{class:"pagehead"});
+    const isUnt=()=>!pg.name||pg.name==="untitled";
+    if(ui.edit){
+      const inp=h("input",{value:isUnt()?"":pg.name,placeholder:"Add a name for this page","aria-label":"Page name",
+        oninput:e=>{const v=e.target.value.trim();pg.name=v||"untitled";inp.parentNode.classList.toggle("untitled",!v);save()},
+        onchange:()=>render()});
+      head.append(h("div",{class:"nameedit"+(isUnt()?" untitled":"")},"✏️",inp),h("small",{},"Tap the name to rename this page"));
+    }else head.append(h("span",{class:isUnt()?"untitled":""},pg.name));
+    kids.push(head);
+    kids.push(h("div",{class:"grid g3"},pg.tiles.map((t,i)=>{
+      const empty=!t.emoji&&!t.img&&!t.label;
+      const el=tileEl({...t,c:"#dbe7f7"},empty?"empty":"");
+      if(empty&&ui.edit)el.append(h("span",{class:"pic"},"➕"));
+      el.onclick=()=>{if(ui.edit)itemForm(empty?null:t,v=>{pg.tiles[i]=v;save();closeModal();render()},{title:"Edit icon",allowEmpty:true,suggest:SUG_CHOICE});else if(!empty)speakHL(el,t.label||"")};
+      return el})));
+    if(ui.edit)kids.push(h("div",{class:"row",style:"justify-content:center"},
+      h("button",{onclick:()=>addPageMenu(u)},"➕ Add page…"),
+      u.pages.length>1&&h("button",{class:"danger",onclick:()=>{if(confirm("Delete this page?")){u.pages.splice(ui.page,1);save();ui.page=Math.max(0,ui.page-1);render()}}},"🗑 Delete page")));
+  }else{
+    const pi=ui.page-u.pages.length;
+    kids.push(h("div",{class:"pagehead"},"People"+(pp>1?` ${pi+1}`:"")));
+    const slice=people.slice(pi*6,pi*6+6);
+    kids.push(h("div",{class:"grid g3"},slice.map(p=>{
+      const el=h(p.guest&&ui.edit?"div":"button",{class:"tile ucard"},h("span",{class:"av",style:`--s:84px;background:${p.bg}`},p.em),p.name);
+      if(p.guest&&ui.edit){el.append(h("button",{class:"rmbtn",onclick:()=>{state.guests=state.guests.filter(g=>g.id!==p.id);save();render()}},"✕ Remove"))}
+      else el.onclick=()=>{if(!ui.edit)speakHL(el,p.name)};
+      return el})));
+    if(ui.edit)kids.push(h("div",{class:"row",style:"justify-content:center"},h("button",{onclick:()=>showModal(()=>{let n="";return[h("h2",{},"Add a visitor / staff"),h("div",{class:"hint"},"Saved for every user until removed."),h("label",{},"Name"),h("input",{type:"text",placeholder:"Name",oninput:e=>n=e.target.value}),
+      h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"primary",onclick:()=>{if(!n.trim())return;state.guests.push({id:uid(),name:n.trim()});save();closeModal();render()}},"Add"),h("button",{onclick:closeModal},"Cancel"))]})},"＋ Add visitor / staff")))}
+  kids.push(h("div",{class:"nav"},h("button",{disabled:ui.page===0,onclick:()=>{ui.page--;render()}},"◀"),
+    h("div",{class:"dots"},Array.from({length:total},(_,i)=>h("div",{class:"dot"+(i===ui.page?" on":"")}))),
+    h("button",{disabled:ui.page===total-1,onclick:()=>{ui.page++;render()}},"▶")));
+  return h("div",{class:"screen"},kids)}
+
+/* --- 2. Working towards --- */
+function goalScreen(){
+  const u=curUser(),g=u.goal,n=Math.max(1,Math.min(12,g.count)),m=Math.max(n,6);
+  const hasGoal=!!(g.img||g.emoji||g.label);
+  const pic=h("button",{class:"goalpic",onclick:()=>speak("I am working towards "+(g.label||""))},g.img?h("img",{src:g.img,alt:g.label}):h("div",{class:"gi"},g.emoji||"🎯"),g.label&&h("span",{},g.label));
+  const kids=[h("div",{class:"goalhead"},h("span",{},"I am working towards:"),pic)];
+  if(!hasGoal)kids.push(h("div",{class:"hint"},"Ask an adult to set a goal."));
+  kids.push(h("div",{class:"stars",style:`--n:${n};--m:${m}`},Array.from({length:n},(_,i)=>{
+    if(i<g.stars)return h("div",{class:"star full"},"⭐");
+    if(i===g.stars&&!ui.edit)return h("button",{class:"star next","aria-label":"Add a star",onclick:()=>{g.stars++;save();render()}},"☆");
+    return h("div",{class:"star"},"☆")})));
+  if(g.stars>=n)kids.push(h("div",{style:"text-align:center;font-size:32px;font-weight:900"},"🎉 You did it! 🎉"));
+  else if(!ui.edit)kids.push(h("div",{class:"hint"},`${g.stars} of ${n} — tap the outlined square to add your star`));
+  if(ui.edit)kids.push(h("div",{class:"panel row",style:"justify-content:center"},
+    h("button",{class:"primary",onclick:()=>goalForm(u)},"🎯 Change goal"),
+    h("button",{onclick:()=>{g.count=Math.max(1,n-1);g.stars=Math.min(g.stars,g.count);save();render()}},"− Squares"),h("button",{onclick:()=>{g.count=Math.min(12,n+1);save();render()}},"＋ Squares"),
+    h("button",{onclick:()=>{g.stars=Math.max(0,g.stars-1);save();render()}},"↶ Remove a star"),h("button",{class:"danger",onclick:()=>{g.stars=0;save();render()}},"Reset stars")));
+  return h("div",{class:"screen"},kids)}
+function goalForm(u){const f={img:u.goal.img,pending:null,label:u.goal.label,emoji:u.goal.emoji||""};
+  const prev=h("div",{class:"prev"},f.emoji||"🎯");
+  const emi=h("input",{type:"text",value:f.emoji,placeholder:"…or paste an emoji",oninput:e=>{f.emoji=e.target.value;prev.textContent=f.emoji||"🎯"}});
+  const body=[h("h2",{},"Change goal"),
+    h("label",{style:"margin-top:0"},"Upload an image"),imagePicker(f),
+    h("label",{},"Goal label (shown and spoken)"),h("input",{type:"text",value:f.label,placeholder:"e.g. iPad time",oninput:e=>f.label=e.target.value}),
+    h("label",{},"…or choose an emoji (used when there is no image)"),h("div",{class:"row"},prev,h("div",{style:"flex:1"},emi)),
+    emojiPicker(e=>{f.emoji=e;emi.value=e;prev.textContent=e}),
+    h("div",{class:"row",style:"margin-top:14px"},h("button",{class:"primary",onclick:async e=>{if(!f.label.trim()&&!f.emoji.trim()&&!f.img&&!f.pending){alert("Add a label, emoji or image.");return}e.target.disabled=true;try{await finishImage(f)}catch(err){alert("Upload failed: "+err.message);refreshModal();return}u.goal.img=f.img;u.goal.emoji=f.emoji.trim();u.goal.label=f.label.trim();save();closeModal();render()}},"Save"),h("button",{onclick:closeModal},"Cancel"))];
+  showModal(()=>body)}
+
+/* --- add-item menu shared by schedule + lunch ---
+   order: today's list, 1) Past items, 2) Quick picks, 3) Image upload, 4) Emoji keyboard */
+function libSetup(key,{max,ordered,title,suggest}){
+  const s=state[key];let draft=s.date===today()?[...s.todayIds]:[];
+  const nf={label:"",emoji:"",img:null,pending:null};
+  const itemBtn=it=>[it.img?h("img",{src:it.img}):h("span",{style:"font-size:32px"},it.emoji||"🔹"),h("span",{},it.label)];
+  const reopen=()=>libSetup(key,{max,ordered,title,suggest});
+  const addDraft=id=>{if(draft.includes(id)){toast("Already added today");return false}if(draft.length>=max){alert(`Up to ${max} items.`);return false}draft.push(id);return true};
+  const addQuick=([em,l,img])=>{let it=s.lib.find(x=>x.label.toLowerCase()===l.toLowerCase());if(!it){it={id:uid(),label:l,emoji:em,img:img||null};s.lib.push(it);save()}addDraft(it.id);refreshModal()};
+  showModal(()=>{
+    const sc=Math.max(QUICK_MIN_SCALE,1-s.lib.length*QUICK_SHRINK_PER_ITEM);
+    const todayList=h("div",{},draft.map((id,i)=>{const it=s.lib.find(x=>x.id===id);if(!it)return null;
+      return h("div",{class:"lrow","data-id":id},ordered&&h("span",{class:"grip",title:"Drag to reorder"},"☰"),h("div",{class:"sel",style:"border:1px solid var(--line);border-radius:12px;padding:6px 10px;display:flex;align-items:center;gap:10px"},ordered&&h("b",{},i+1+"."),itemBtn(it)),
+        h("button",{onclick:()=>{draft.splice(i,1);refreshModal()}},"✕"))}));
+    if(ordered&&draft.length>1)setTimeout(()=>sortable(todayList,order=>{draft=order;refreshModal()}),0);
+    return[h("h2",{},title),
+    h("div",{class:"hint"},`Today: ${draft.length} / ${max}${ordered?" — drag ☰ to reorder":""}`),
+    draft.length?todayList:h("div",{class:"hint"},"Nothing chosen yet."),
+    h("div",{class:"sect"},"1 · Past items"),
+    !s.lib.length&&h("div",{class:"hint"},"Items you add below are saved here for next time."),
+    s.lib.map(it=>{const on=draft.includes(it.id);return h("div",{class:"lrow"},
+      h("button",{class:"sel"+(on?" on":""),onclick:()=>{if(on)draft=draft.filter(x=>x!==it.id);else addDraft(it.id);refreshModal()}},itemBtn(it),on&&" ✔"),
+      h("button",{onclick:()=>itemForm(it,v=>{Object.assign(it,v);save();reopen()},{title:"Edit saved item",suggest})},"✎"),
+      h("button",{onclick:()=>{if(confirm(`Delete "${it.label}" permanently?`)){s.lib=s.lib.filter(x=>x!==it);draft=draft.filter(x=>x!==it.id);save();refreshModal()}}},"🗑"))}),
+    h("div",{class:"sect"},"2 · Quick picks"),
+    suggest.length?h("div",{class:"qp",style:`--qs:${sc}`},suggest.map(p=>h("button",{onclick:()=>addQuick(p)},p[0]+" "+p[1]))):h("div",{class:"hint"},"No quick picks yet."),
+    h("div",{class:"sect"},"3 · Image upload"),
+    imagePicker(nf),
+    h("label",{},"Label for a new item"),h("input",{type:"text",value:nf.label,placeholder:"What it says",oninput:e=>nf.label=e.target.value}),
+    h("div",{class:"sect"},"4 · Emoji keyboard"),
+    h("div",{class:"row"},h("div",{class:"prev"},nf.emoji||"🔹"),h("div",{style:"flex:1"},h("input",{type:"text",value:nf.emoji,placeholder:"…or paste an emoji",oninput:e=>{nf.emoji=e.target.value}}))),
+    emojiPicker(e=>{nf.emoji=e;refreshModal()}),
+    h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"primary",onclick:async e=>{if(!nf.label.trim()||(!nf.emoji.trim()&&!nf.img&&!nf.pending)){alert("A new item needs a label and an image or emoji.");return}
+      e.target.disabled=true;try{await finishImage(nf)}catch(err){alert("Image upload failed: "+err.message);refreshModal();return}
+      const it={id:uid(),label:nf.label.trim(),emoji:nf.emoji.trim(),img:nf.img||null};s.lib.push(it);save();addDraft(it.id);nf.label="";nf.emoji="";nf.img=null;nf.pending=null;refreshModal()}},"＋ Add this new item")),
+    h("div",{class:"row",style:"margin-top:16px;border-top:1px solid var(--line);padding-top:12px"},
+      h("button",{class:"ok",onclick:()=>{s.todayIds=draft;s.date=today();if(s.done)s.done=s.done.filter(x=>draft.includes(x));ui.lunchChoice=null;save();closeModal();render()}},"✔ Done — show today"),
+      h("button",{onclick:closeModal},"Cancel")) ]})}
+const SCHED_OPTS={max:12,ordered:true,title:"Set today's schedule",suggest:SUG_SCHED};
+const LUNCH_OPTS={max:4,ordered:false,title:"Choose today's lunch options (up to 4)",suggest:SUG_LUNCH};
+
+/* --- 3. Schedule --- */
+function scheduleScreen(){
+  const s=state.schedule;
+  if(!ready(s))return h("div",{class:"screen",style:"align-items:center;justify-content:center;text-align:center"},
+    h("div",{style:"font-size:28px;font-weight:900"},"📅 Today's schedule isn't set yet"),h("div",{class:"hint"},"An adult sets this up each day."),
+    holdBtn("Set up today's schedule",()=>libSetup("schedule",SCHED_OPTS),{cls:"primary big",showHold:true}));
+  const todo=s.todayIds.filter(id=>!s.done.includes(id)),get=id=>s.lib.find(x=>x.id===id);
+  const row=(it,cls,id)=>h("div",{class:"item "+cls,"data-id":id},it.img?h("img",{src:it.img,alt:""}):h("span",{class:"pic"},it.emoji||"🔹"),h("span",{class:"txt"},it.label),ui.edit&&cls!=="done"&&h("span",{class:"grip",title:"Drag to reorder"},"☰"));
+  const left=todo.map((id,i)=>{const it=get(id);if(!it)return null;const el=row(it,i===0?"next":"",id);el.onclick=()=>{if(ui.edit)return;if(i===0){s.done.push(id);save();speak(it.label);render()}};return el});
+  const right=s.done.map(id=>{const it=get(id);return it&&row(it,"done",id)});
+  const leftCol=h("div",{class:"col"},h("h3",{},"To do"),todo.length?left:h("div",{class:"hint",style:"font-size:28px;margin:auto"},"🎉 All done!"));
+  if(ui.edit)sortable(leftCol,order=>{s.todayIds=[...s.todayIds.filter(id=>s.done.includes(id)),...order];save();render()});
+  const kids=[h("div",{class:"cols"},leftCol,h("div",{class:"col"},h("h3",{},"Done ✓"),right))];
+  if(ui.edit)kids.push(h("div",{class:"panel row",style:"justify-content:center"},h("button",{class:"primary",onclick:()=>libSetup("schedule",SCHED_OPTS)},"📋 Change today's schedule"),h("button",{onclick:()=>{s.done=[];save();render()}},"↺ Reset progress"),h("span",{class:"hint"},"Drag ☰ to reorder")));
+  return h("div",{class:"screen"},kids)}
+
+/* --- 4. Lunch --- */
+function lunchScreen(){
+  const s=state.lunch;
+  if(!ready(s))return h("div",{class:"screen",style:"align-items:center;justify-content:center;text-align:center"},
+    h("div",{style:"font-size:28px;font-weight:900"},"🍽️ Lunch isn't set yet"),h("div",{class:"hint"},"An adult chooses today's options."),
+    holdBtn("Set up today's lunch",()=>libSetup("lunch",LUNCH_OPTS),{cls:"primary big",showHold:true}));
+  const items=s.todayIds.map(id=>s.lib.find(x=>x.id===id)).filter(Boolean),pick=items.find(x=>x.id===ui.lunchChoice);
+  const say=()=>(prefs.lang==="es"?"Quiero ":"I want ")+(pick?pick.label:"")+(prefs.lang==="es"?" por favor":" please");
+  const sentTile=(em,id)=>h("button",{class:"tile",style:"--c:#f5bd91",onclick:e=>{if(pick)speakHL(e.currentTarget,say())}},h("span",{class:"pic"},em),lab(id));
+  const blank=pick?(()=>{const b=tileEl({...pick,c:"#b9e4bd"});b.onclick=()=>speakHL(b,say());return b})():h("div",{class:"tile blank"},h("span",{class:"pic",style:"opacity:.3"},"?"));
+  const kids=[h("div",{class:"panel sent"},sentTile("🧍","I"),sentTile("🤲","want"),blank,sentTile("🙏","please")),
+    h("div",{class:"optsgrid"},items.map(it=>{const el=tileEl({...it,c:"#b9e4bd"},pick&&pick!==it?"dim":"");el.onclick=()=>{if(ui.edit||ui.lunchChoice)return;ui.lunchChoice=it.id;render();speak(say())};return el}))];
+  if(ui.edit)kids.push(h("div",{class:"panel row",style:"justify-content:center"},h("button",{class:"primary",onclick:()=>libSetup("lunch",LUNCH_OPTS)},"📋 Change today's options")));
+  return h("div",{class:"screen"},kids)}
+
+/* =====================================================================
+   5. TALK
+   Vocabulary table: id|label|emoji|part of speech|replace-group
+   Parts of speech: P people/pronouns, V actions, A describing, N things/places,
+   S social, Q questions, F little words (and, but, to…)
+   ===================================================================== */
+const POS={P:["#fff0a6","People"],V:["#bfe8c4","Actions"],A:["#bfe0f7","Describing"],N:["#f9cfa0","Things & places"],S:["#f6bfd9","Social"],Q:["#d9c8f0","Questions"],F:["#dfe3ea","Little words"]};
+const V={};
+`I|I|🧍|P|pron;me|me|👈|P|pron;my|my|🙋|P|pron;we|we|👥|P|pron;you|you|🧑‍🤝‍🧑|P|pron;want|want|🤲|V;need|need|❗|V;feel|feel|🙂|V;am|am|👤|V;eat|eat|🍽️|V;toeat|to eat|🍽️|V;todrink|to drink|🥤|V;toplay|to play|🎮|V;togo|to go|➡️|V;play|play|🎮|V;go|go|➡️|V;say|say|💬|V;like|like|❤️|V;dont|don't like|👎|V;help|help|🆘|V;stop|stop|🛑|V;wait|wait|✋|V;open|open|🚪|V;close|close|🚪|V;drink|drink|🥤|V;rest|rest|🛋️|V;choose|choose|🤔|V;finished|finished|🙌|V;more|more|➕|F;yes|yes|✅|S|ans;no|no|❌|S|ans;please|please|🙏|S;thanks|thank you|🙏|S;hello|hello|👋|S;sorry|sorry|😔|S;what|what|❓|Q;where|where|📍|Q;who|who|👤|Q;when|when|🕒|Q;why|why|🤷|Q;how|how|🛠️|Q;happy|happy|😃|A|emo;sad|sad|😢|A|emo;tired|tired|😴|A|emo;hungry|hungry|🍽️|A|emo;thirsty|thirsty|🥤|A|emo;scared|scared|😨|A|emo;angry|angry|😠|A|emo;frustrated|frustrated|😣|A|emo;excited|excited|🤩|A|emo;confused|confused|😕|A|emo;sick|sick|🤒|A|emo;ready|ready|👍|A|emo;notready|not ready|⏳|A|emo;good|good|👍|A;bad|bad|👎|A;same|same|🟰|A;different|different|🔀|A;fast|fast|🏃|A;slow|slow|🐢|A;big|big|🐘|A;little|little|🐜|A;food|food|🍎|N|food;apple|apple|🍎|N|food;banana|banana|🍌|N|food;cheese|cheese|🧀|N|food;sandwich|sandwich|🥪|N|food;cookie|cookie|🍪|N|food;orange|orange|🍊|N|food;water|water|💧|N|food;juice|juice|🧃|N|food;milk|milk|🥛|N|food;bathroom|bathroom|🚻|N|place;home|home|🏠|N|place;school|school|🏫|N|place;outside|outside|🌳|N|place;vacation|vacation|🏖️|N|place;car|car|🚗|N|place;bus|bus|🚌|N|place;people|people|👥|N;family|family|👨‍👩‍👧|N;friend|friend|🧑‍🤝‍🧑|N;time|time|🕒|N;music|music|🎵|N;toy|toy|🧸|N;computer|computer|💻|N;break|break|⏸️|N;pain|pain|🩹|N;doctor|doctor|🩺|N;and|and|➕|F;or|or|🔀|F;but|but|↔️|F;because|because|💬|F;not|not|❌|F;in|in|📥|F;on|on|⬆️|F;up|up|⬆️|F;down|down|⬇️|F;with|with|🤝|F;for|for|➡️|F;out|out|🚪|F;to|to|➡️|F;now|now|⏱️|F;today|today|📅|F;tomorrow|tomorrow|📅|F;later|later|⏳|F`.split(";").forEach(r=>{const[id,l,em,pos,g]=r.split("|");V[id]={l,em,pos,g}});
+const ES={I:"yo",me:"me",my:"mi",we:"nosotros",you:"tú",want:"quiero",need:"necesito",feel:"siento",am:"estoy",eat:"comer",toeat:"comer",todrink:"beber",toplay:"jugar",togo:"ir",play:"jugar",go:"ir",say:"decir",like:"me gusta",dont:"no me gusta",help:"ayuda",stop:"parar",more:"más",yes:"sí",no:"no",please:"por favor",thanks:"gracias",hello:"hola",sorry:"lo siento",what:"qué",where:"dónde",who:"quién",when:"cuándo",why:"por qué",how:"cómo",happy:"feliz",sad:"triste",tired:"cansado",hungry:"hambre",thirsty:"sed",scared:"asustado",angry:"enojado",sick:"enfermo",food:"comida",apple:"manzana",banana:"plátano",cheese:"queso",sandwich:"sándwich",cookie:"galleta",orange:"naranja",water:"agua",juice:"jugo",milk:"leche",bathroom:"baño",home:"casa",school:"escuela",outside:"afuera",car:"carro",bus:"autobús",music:"música",toy:"juguete",computer:"computadora",break:"descanso",pain:"dolor",doctor:"médico",and:"y",but:"pero",because:"porque",now:"ahora",today:"hoy",tomorrow:"mañana",later:"luego",drink:"beber",finished:"terminado",good:"bueno",bad:"malo",friend:"amigo",family:"familia"};
+const lab=id=>(prefs.lang==="es"&&ES[id])||(V[id]?V[id].l:id);
+const tokText=t=>t.id?lab(t.id):t.text;
+
+/* --- simplified version: suggests what is likely to come next --- */
+const STARTERS=["I","me","you","want","help","stop","yes","no"];
+const EMO=["happy","sad","angry","tired","hungry","sick"],FOODS=["apple","banana","cheese","cookie","water","juice"],PLACES=["home","school","outside","bathroom","car","bus"],NOUNS=["music","toy","computer","outside","apple","water"];
+const CLAUSE=["I","you","want","help","stop","no"],COMPLETE=["and","but","because","please","now","more"];
+const GO=["home","school","bathroom","outside","car","bus"],PLAYK=["toy","computer","outside","music"],EATK=["apple","banana","cheese","sandwich","cookie","orange"],DRINKK=["water","juice","milk"],LIKEK=["music","toy","outside","apple","banana","cookie"];
+const NX={I:["want","need","feel","like","go","dont"],you:["want","feel","like","go","play","help"],we:["want","feel","like","go","play","help"],me:["want","help","more","go","play","like"],
+  want:["toeat","todrink","toplay","togo","more","help"],need:["help","bathroom","break","water","doctor","more"],feel:["happy","sad","angry","tired","hungry","sick"],
+  like:LIKEK,dont:LIKEK,go:GO,togo:GO,toeat:EATK,eat:EATK,todrink:DRINKK,drink:DRINKK,toplay:PLAYK,play:PLAYK,
+  help:["me","bathroom","doctor","pain","now","please"],stop:["please","now","break","finished"],more:["apple","water","juice","music","play","please"],
+  yes:["I","want","and","but","please","because"],no:["I","more","stop","but","please","because"]};
+function nextFor(s){
+  const last=s[s.length-1];if(!last)return STARTERS;if(!last.id)return COMPLETE;
+  if(last.id==="but")return CLAUSE;
+  if(last.id==="because")return ["I","you","pain","tired","hungry","sick"];
+  if(last.id==="and"){const prev=[...s].slice(0,-1).reverse().find(t=>t.id&&!["but","because","please","now"].includes(t.id));
+    if(prev&&V[prev.id]){const v=V[prev.id];if(v.g==="emo")return EMO.filter(x=>x!==prev.id);if(v.g==="food")return FOODS.filter(x=>x!==prev.id);if(v.g==="place")return PLACES.filter(x=>x!==prev.id);if(v.pos==="N")return NOUNS.filter(x=>x!==prev.id)}return CLAUSE}
+  return NX[last.id]||COMPLETE.filter(x=>x!==last.id)}
+
+/* --- full version: the original browsable board --- */
+const K=(id,...kids)=>({id,kids});
+const kl=ids=>ids.map(i=>K(i));
+const FOODALL=()=>K("food",...kl(["apple","banana","cheese","sandwich","cookie","orange","water","juice","milk"]));
+const FOODSOME=()=>K("food",...kl(["apple","banana","cheese","sandwich","cookie","orange"]));
+const FULLHOME=()=>[K("I",...kl(["my","we","you"])),K("want",K("toeat",FOODALL(),K("eat")),K("help"),K("more"),K("drink",...kl(["water","juice","milk"])),K("play",...kl(["toy","computer","outside"])),K("break")),
+  K("feel",...kl(["happy","sad","angry","tired","scared","frustrated","excited","confused","sick","pain"])),K("am",...kl(["happy","sad","tired","hungry","thirsty","sick","ready","notready"])),
+  K("eat",FOODSOME(),K("hungry")),K("play",...kl(["toy","computer","outside","music"])),K("go",...kl(["home","school","bathroom","outside","car","bus","vacation"])),
+  K("say",...kl(["hello","thanks","sorry","stop","help"])),K("like",...kl(["music","food","toy"])),K("dont",...kl(["music","food"])),K("more",...kl(["later","want"])),K("help",...kl(["bathroom","pain","doctor"])),K("stop",...kl(["break","finished"])),
+  ...kl(["yes","no","please","thanks","what","where","who","when","why","how","and","or","but","because","not","in","on","up","down","with","for","out","to","good","bad","same","different","fast","slow","big","little","people","family","friend","time","food","bathroom","home","school","music","finished","wait","open","close","choose","rest","drink"])];
+
+/* adding a word: a new word from the same group replaces the previous one (I → me) */
+function addToken(tok){
+  const last=ui.sentence[ui.sentence.length-1];
+  const g=tok.id&&V[tok.id]&&V[tok.id].g;
+  if(g&&last&&last.id&&V[last.id]&&V[last.id].g===g)ui.sentence.pop();
+  ui.sentence.push(tok)}
+
+function talkScreen(){
+  const u=curUser(),full=u.talkMode==="full";
+  const sentence=h("div",{class:"panel row"},h("div",{class:"words"},ui.sentence.map(t=>h("span",{class:"chip"},tokText(t)))),
+    h("button",{class:"primary",onclick:()=>speak(ui.sentence.map(tokText).join(" "))},"▶ Play"),
+    h("button",{onclick:()=>{ui.sentence.pop();ui.stack=[];ui.forceHome=false;render()}},"⌫"),
+    h("button",{onclick:()=>{ui.sentence=[];ui.stack=[];ui.forceHome=false;render()}},"🗑"),
+    h("button",{class:"ok",onclick:()=>{ui.stack=[];ui.forceHome=true;render()}},"⌂ Home"));
+  let nodes;
+  if(full)nodes=ui.stack.length?ui.stack[ui.stack.length-1].kids:FULLHOME();
+  else nodes=(ui.forceHome||!ui.sentence.length?STARTERS:nextFor(ui.sentence)).map(id=>K(id));
+  const cols=full?"repeat(auto-fill,minmax(110px,1fr))":(nodes.length>6?"repeat(4,1fr)":"repeat(3,1fr)");
+  const grid=h("div",{class:"grid",style:`grid-template-columns:${cols};${full?"grid-auto-rows:minmax(96px,auto);overflow:auto;align-content:start":"grid-auto-rows:1fr"}`},nodes.map(n=>{
+    const v=V[n.id]||{em:"🔹",pos:"N"};
+    const el=h("button",{class:"tile "+(full?"small":"subtle"),style:`--c:${POS[v.pos][0]}`},h("span",{class:"pic"},v.em),lab(n.id));
+    el.onclick=()=>{addToken({id:n.id});speak(lab(n.id));if(full){if(n.kids.length)ui.stack.push(n);else ui.stack=[]}else ui.forceHome=false;render()};return el}));
+  const kids=[sentence,grid];
+  if(full)kids.push(h("div",{class:"legend"},Object.values(POS).map(([c,n])=>h("span",{style:`background:${c}`},n))));
+  if(full&&ui.stack.length)kids.push(h("div",{class:"row",style:"justify-content:center"},h("button",{onclick:()=>{ui.stack.pop();render()}},"← Back")));
+  if(ui.edit)kids.push(h("div",{class:"panel row",style:"justify-content:center"},
+    h("button",{class:"primary",onclick:()=>{u.talkMode=full?"simple":"full";ui.stack=[];ui.forceHome=false;save();render()}},full?"Switch to Simplified version":"Switch to Full version"),
+    h("button",{onclick:()=>keyboardModal()},"⌨ Keyboard"),h("button",{onclick:()=>ifThen()},"↔ If–Then"),h("span",{class:"hint"},`${u.name}: ${full?"Full":"Simplified"}`)));
+  return h("div",{class:"screen"},kids)}
+function keyboardModal(){let t="";showModal(()=>[h("h2",{},"⌨ Type a word or phrase"),h("input",{type:"text",placeholder:"Type here…",oninput:e=>t=e.target.value}),
+  h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"primary",onclick:()=>{if(t.trim()){ui.sentence.push({text:t.trim()});speak(t.trim())}closeModal();render()}},"Add to sentence"),h("button",{onclick:closeModal},"Cancel"))])}
+function ifThen(){let a=0,b=1;const out=h("div",{class:"hint",style:"font-size:36px;margin-top:12px"});
+  showModal(()=>[h("h2",{},"↔ If–Then chart"),h("div",{class:"row"},h("div",{style:"flex:1"},h("b",{},"IF"),h("select",{style:"width:100%;padding:10px",onchange:e=>a=+e.target.value},STARTERS.map((o,i)=>h("option",{value:i},V[o].em+" "+lab(o))))),
+    h("div",{style:"flex:1"},h("b",{},"THEN"),h("select",{style:"width:100%;padding:10px",onchange:e=>b=+e.target.value},STARTERS.map((o,i)=>h("option",{value:i,selected:i===1},V[o].em+" "+lab(o)))))),
+    h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"primary",onclick:()=>{out.textContent=V[STARTERS[a]].em+" → "+V[STARTERS[b]].em}},"Show chart"),h("button",{onclick:closeModal},"Close")),out])}
+
+/* ---------- render ---------- */
+const SCREENS={users:usersScreen,menu:menuScreen,board:boardScreen,goal:goalScreen,schedule:scheduleScreen,lunch:lunchScreen,talk:talkScreen};
+function render(){
+  ensureToday();document.body.classList.toggle("dark",!!prefs.dark);
+  if(ui.screen!=="users"&&!curUser()){ui.screen="users";ui.userId=null}
+  const app=$("app");app.innerHTML="";
+  if(ui.hideHeader)app.append(holdBtn("▼ Show header",()=>{ui.hideHeader=false;render()},{cls:"showhdr"}));
+  else app.append(topbar());
+  if(ui.edit)app.append(editbar());
+  app.append(SCREENS[ui.screen]());
+  if(!ui.hideHeader)app.append(footbar())}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+render();initFirebase();
+</script>
+</body></html>
+
+</body></html>
