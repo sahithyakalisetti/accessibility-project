@@ -635,8 +635,34 @@ $("shade").addEventListener("click",e=>{if(e.target===$("shade"))closeModal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 
 /* tile / button builders */
+function fitTileLabel(tile){
+  const label=tile.querySelector(".tile-label");
+  if(!label||!tile.clientHeight)return;
+  const style=getComputedStyle(tile);
+  const flowing=[...tile.children].filter(child=>child!==label&&!child.classList.contains("signbtn"));
+  const availableHeight=tile.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)
+    -flowing.reduce((height,child)=>height+child.getBoundingClientRect().height,0)
+    -(parseFloat(style.rowGap)||0)*flowing.length;
+  const availableWidth=tile.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+  if(availableHeight<=0||availableWidth<=0)return;
+  label.style.maxHeight=availableHeight+"px";
+  label.style.overflow="hidden";
+  label.style.width=availableWidth+"px";
+  const min=tile.classList.contains("small")?14:16;
+  let low=min,high=tile.classList.contains("small")?32:42;
+  while(high-low>.5){
+    const size=(low+high)/2;
+    label.style.fontSize=size+"px";
+    if(label.scrollHeight<=availableHeight&&label.scrollWidth<=availableWidth)low=size;
+    else high=size;
+  }
+  label.style.fontSize=low+"px";
+}
+function fitTileLabels(root=document){root.querySelectorAll(".tile").forEach(fitTileLabel)}
 function tileEl(inf,{cls="",c="#dfe8f3",sign=true}={}){
-  const el=h("button",{class:"tile "+cls,style:`--c:${c}`},inf.img?h("img",{src:inf.img,alt:""}):h("span",{class:"pic"},inf.emoji||""),inf.label&&h("span",{},inf.label));
+  const el=h("button",{class:"tile "+cls,style:`--c:${c}`},inf.img?h("img",{src:inf.img,alt:""}):h("span",{class:"pic"},inf.emoji||""),inf.label&&h("span",{class:"tile-label"},inf.label));
+  requestAnimationFrame(()=>fitTileLabel(el));
+  el.querySelector("img")?.addEventListener("load",()=>fitTileLabel(el),{once:true});
   watchForSign(el,inf);
   if(sign){const s=signBtn(inf);if(s)el.append(s)}
   return el}
@@ -1152,6 +1178,7 @@ function render(){
   if(ui.edit)app.append(editbar());
   app.append(SCREENS[ui.screen]());
   if(!ui.hideHeader)app.append(footbar());
-  requestAnimationFrame(()=>discoverVisibleSigns(app))}
+  requestAnimationFrame(()=>{fitTileLabels(app);discoverVisibleSigns(app)})}
+window.addEventListener("resize",()=>requestAnimationFrame(()=>fitTileLabels(document)));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
 render();initFirebase();
