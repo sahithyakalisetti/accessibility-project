@@ -272,7 +272,6 @@ const UIS={};
 `back|Back|返回|वापस|Atrás|Retour|رجوع|পেছনে|Voltar|Назад|واپس
 more|More|更多|और|Más|Plus|المزيد|আরও|Mais|Ещё|مزید
 home|Home|首页|होम|Inicio|Accueil|الرئيسية|হোম|Início|Главная|ہوم
-pages|Pages|页面|पृष्ठ|Páginas|Pages|الصفحات|পৃষ্ঠাগুলি|Páginas|Страницы|صفحات
 play|Play|播放|चलाएँ|Reproducir|Lire|تشغيل|চালান|Tocar|Воспроизвести|چلائیں
 close|Close|关闭|बंद करें|Cerrar|Fermer|إغلاق|বন্ধ করুন|Fechar|Закрыть|بند کریں
 welcome|Welcome to TalkTogether|欢迎使用 TalkTogether|TalkTogether में आपका स्वागत है|Bienvenido a TalkTogether|Bienvenue sur TalkTogether|مرحبًا بك في TalkTogether|TalkTogether-এ স্বাগতম|Bem-vindo ao TalkTogether|Добро пожаловать в TalkTogether|TalkTogether میں خوش آمدید
@@ -281,7 +280,6 @@ choices|My Choices|我的选择|मेरे विकल्प|Mis opciones|Mes
 goal|Working Towards|努力目标|लक्ष्य की ओर|Trabajando hacia|Objectif|أعمل من أجل|লক্ষ্যের দিকে|Trabalhando para|Моя цель|ہدف کی طرف
 schedule|Schedule|日程|कार्यक्रम|Horario|Emploi du temps|الجدول|সময়সূচি|Agenda|Расписание|شیڈول
 lunch|Lunch|午餐|दोपहर का खाना|Almuerzo|Déjeuner|الغداء|দুপুরের খাবার|Almoço|Обед|دوپہر کا کھانا
-daily|Daily routines|日常安排|दैनिक दिनचर्या|Rutinas diarias|Routines quotidiennes|الروتين اليومي|দৈনিক রুটিন|Rotinas diárias|Распорядок дня|روزمرہ کے معمولات
 talk|Talk|说话|बात करें|Hablar|Parler|تحدث|কথা বলুন|Falar|Говорить|بات کریں
 firstthen|First–Then|先…然后…|पहले–फिर|Primero–Luego|D'abord–Puis|أولاً–ثم|আগে–তারপর|Primeiro–Depois|Сначала–Потом|پہلے–پھر
 ifthen|If–Then|如果…就…|अगर–तो|Si–Entonces|Si–Alors|إذا–إذن|যদি–তাহলে|Se–Então|Если–То|اگر–تو
@@ -604,25 +602,25 @@ function vetChooser(word,onDone,onBack){
 
 /* ---------- UI state ---------- */
 const APP_ENTRY=document.body.dataset.entry||"home";
+const ROUTE_SCREENS=["users","menu","board","goal","schedule","lunch","ft","talk"];
+const ENTRY_DEFAULT=APP_ENTRY==="choices"?"board":APP_ENTRY==="talk"?"talk":"menu";
 const ENTRY_SCREEN=(()=>{
-  if(APP_ENTRY==="choices")return"board";
-  if(APP_ENTRY==="talk")return"talk";
-  if(APP_ENTRY==="daily"){
-    const target=location.hash.slice(1);
-    return["goal","schedule","lunch","ft"].includes(target)?target:"dailyhome";
-  }
-  return"menu";
+  const target=location.hash.slice(1);
+  return ROUTE_SCREENS.includes(target)?target:ENTRY_DEFAULT;
 })();
 const savedUserId=localStorage.getItem("tt_active_user");
 const ui={screen:"users",userId:savedUserId,page:0,edit:false,hideHeader:false,lunchChoice:null,sentence:[],stack:[],forceHome:false,tpage:0,miniOpen:false};
 if(ui.userId&&state.users.some(u=>u.id===ui.userId))ui.screen=ENTRY_SCREEN;
-else ui.userId=null;
+else{
+  ui.userId=null;
+  history.replaceState(null,"",location.href.split("#")[0]+"#users")
+}
 const curUser=()=>state.users.find(u=>u.id===ui.userId);
 function nav(screen){
   ui.screen=screen;ui.edit=false;ui.page=0;ui.lunchChoice=null;ui.sentence=[];ui.stack=[];ui.forceHome=false;ui.tpage=0;ui.miniOpen=false;
-  if(APP_ENTRY==="daily"){const base=location.href.split("#")[0];history.replaceState(null,"",base+(["goal","schedule","lunch","ft"].includes(screen)?"#"+screen:""))}
+  const base=location.href.split("#")[0],hash=ROUTE_SCREENS.includes(screen)?"#"+screen:"";
+  if(location.hash!==hash)history.pushState(null,"",base+hash);
   render()}
-function openPage(page,hash=""){location.href=page+(hash?"#"+hash:"")}
 function ensureToday(){const d=today();[state.schedule,state.lunch].forEach(s=>{if(s.date!==d&&(s.todayIds.length||(s.done&&s.done.length))){s.todayIds=[];if(s.done)s.done=[];save()}})}
 const ready=s=>s.date===today()&&s.todayIds.length>0;
 
@@ -801,11 +799,6 @@ function topbar(){
   const u=curUser();
   return h("div",{class:"top"},
     ui.screen!=="users"&&h("button",{class:"backbtn",onclick:()=>{if(ui.screen==="menu"){ui.userId=null;localStorage.removeItem("tt_active_user");nav("users")}else nav("menu")}},arrow("back")+" "+t("back")),
-    ui.screen!=="users"&&h("details",{class:"dd"},h("summary",{},"📄 "+t("pages")+" ▾"),h("div",{class:"ddmenu"},
-      h("button",{onclick:()=>openPage("index.html")},t("home")),
-      h("button",{onclick:()=>openPage("choices.html")},t("choices")),
-      h("button",{onclick:()=>openPage("daily.html")},t("daily")),
-      h("button",{onclick:()=>openPage("talk.html")},t("talk")))),
     h("div",{class:"title"},u&&ui.screen!=="users"?[avatar(u,40),u.name]:"TalkTogether"),
     CAN_EDIT[ui.screen]&&!ui.edit&&holdBtn("✏️ Edit",()=>{ui.edit=true;ui.lunchChoice=null;render()},{cls:"primary",showHold:true}),
     ui.screen==="goal"&&u&&u.goal.stars>0&&holdBtn("★− Remove star",()=>{u.goal.stars=Math.max(0,u.goal.stars-1);save();render()},{cls:"danger",showHold:true}),
@@ -830,22 +823,17 @@ function usersScreen(){
     h("div",{style:"font-size:28px;font-weight:700"},t("welcome")),h("div",{class:"hint"},"Add the first user to get started."),
     h("button",{class:"primary big",onclick:()=>userForm(null)},"➕ Add first user"));
   return h("div",{class:"screen"},h("div",{class:"hint",style:"font-size:20px"},ui.edit?"Tap a person to edit them":t("who")),
-    h("div",{class:"grid ucards"},state.users.map(u=>h("button",{class:"tile ucard",onclick:()=>{if(ui.edit)userForm(u);else{ui.userId=u.id;localStorage.setItem("tt_active_user",u.id);nav(APP_ENTRY==="home"?"menu":ENTRY_SCREEN)}}},
+    h("div",{class:"grid ucards"},state.users.map(u=>h("button",{class:"tile ucard",onclick:()=>{if(ui.edit)userForm(u);else{ui.userId=u.id;localStorage.setItem("tt_active_user",u.id);nav(APP_ENTRY==="home"?"menu":ENTRY_SCREEN==="users"?ENTRY_DEFAULT:ENTRY_SCREEN)}}},
       avatar(u,96),u.name,ui.edit&&h("small",{},"✎ edit"))),addBtn))}
 
 function menuScreen(){
   const u=curUser();
   const main=[["board","🧩",t("choices"),"#f2c7a5"],["goal","⭐",t("goal"),"#f2e3a8"],["talk","💬",t("talk"),"#d6cbec"]];
   const side=[["schedule","📅",t("schedule"),"#9fcbe3"],["lunch","🍽️",t("lunch"),"#9fd3a7"],["ft","↔️",t(u.ft.mode==="if"?"ifthen":"firstthen"),"#e8a9c6"]];
-  const enter=k=>k==="board"?openPage("choices.html"):k==="talk"?openPage("talk.html"):openPage("daily.html",k);
+  const enter=k=>nav(k);
   return h("div",{class:"screen"},h("div",{class:"menu"},
     main.map(([k,e,l,c])=>h("button",{class:"tile main",style:`--c:${c}`,onclick:()=>enter(k)},h("span",{class:"pic"},e),l)),
     side.map(([k,e,l,c])=>h("button",{class:"tile side",style:`--c:${c}`,onclick:()=>enter(k)},h("span",{class:"pic"},e),l))))}
-
-function dailyHomeScreen(){
-  const u=curUser();
-  const items=[["goal","⭐",t("goal"),"#f2e3a8"],["schedule","📅",t("schedule"),"#9fcbe3"],["lunch","🍽️",t("lunch"),"#9fd3a7"],["ft","↔️",t(u.ft.mode==="if"?"ifthen":"firstthen"),"#e8a9c6"]];
-  return h("div",{class:"screen"},h("div",{class:"menu daily-menu"},items.map(([k,e,l,c])=>h("button",{class:"tile main",style:`--c:${c}`,onclick:()=>nav(k)},h("span",{class:"pic"},e),l))))}
 
 /* =====================================================================
    MY CHOICES
@@ -1167,7 +1155,7 @@ function keyboardModal(){let tx="";showModal(()=>[h("h2",{},"⌨ Type a word or 
 /* =====================================================================
    RENDER / BOOT
    ===================================================================== */
-const SCREENS={users:usersScreen,menu:menuScreen,board:boardScreen,goal:goalScreen,schedule:scheduleScreen,lunch:lunchScreen,ft:ftScreen,talk:talkScreen,dailyhome:dailyHomeScreen};
+const SCREENS={users:usersScreen,menu:menuScreen,board:boardScreen,goal:goalScreen,schedule:scheduleScreen,lunch:lunchScreen,ft:ftScreen,talk:talkScreen};
 function render(){
   ensureToday();document.body.classList.toggle("dark",!!prefs.dark);
   document.documentElement.lang=prefs.lang;document.documentElement.dir=isRTL()?"rtl":"ltr";
@@ -1181,4 +1169,9 @@ function render(){
   requestAnimationFrame(()=>{fitTileLabels(app);discoverVisibleSigns(app)})}
 window.addEventListener("resize",()=>requestAnimationFrame(()=>fitTileLabels(document)));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+window.addEventListener("popstate",()=>{
+  const route=location.hash.slice(1);
+  ui.screen=ui.userId&&state.users.some(u=>u.id===ui.userId)?(ROUTE_SCREENS.includes(route)?route:ENTRY_DEFAULT):"users";
+  ui.edit=false;ui.page=0;ui.lunchChoice=null;ui.sentence=[];ui.stack=[];ui.forceHome=false;ui.tpage=0;ui.miniOpen=false;
+  render()});
 render();initFirebase();
