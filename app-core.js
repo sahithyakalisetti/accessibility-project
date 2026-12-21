@@ -53,16 +53,14 @@ const SIGN_SEED = {
    3) QUICK / RECOMMENDED LISTS — EASY TO EDIT
    Each entry is either a word id from the VOCAB table further down (these translate
    automatically and carry their picture), or a pair ["🍕","pizza"] for a custom word.
-   In the Schedule/Lunch menus these get smaller as the "Past items" list grows
-   (tune the two numbers below).
    ===================================================================== */
 const QUICK_PICKS = {
   choice:   ["eat","drink","bathroom","help","stop","play","finished","toy","tv","music","rest","outside","sad","happy","tired","snack","water","washhands","home","school"],
-  schedule: ["wakeup","brushteeth","getdressed","breakfast","backpack","bus","school","circle","reading","writing","math","art","music","gym","washhands","lunch","recess","centers","computer","calmtime","speech","nurse","cleanup","snack","coaton","gohome","bath","dinner","freetime","movie","nap","bedtime"],
-  lunch:    ["pizza","chicken","nuggets","sandwich","cheese","pasta","hotdog","burger","fries","salad","soup","rice","egg","pancakes","apple","banana","grapes","carrots","yogurt","milk","juice","cookie","icecream","pretzel","popcorn","peanutbutter","noodles","crackers"]
+  schedule: [["🌅","Morning meeting"],"reading","math",["🧹","Jobs"],"art","music",["🏃","PE"],["💻","Media"],"lunch","recess"],
+  lunch:    [["🍗","Chicken nuggets"],["🥪","Chicken sandwich"],["🍔","Hamburger"],["🌮","Chicken tacos"],["🧀","Grilled cheese"],["🧀","Mozzarella sticks"],["🍝","Lasagna"],["🍕","Pizza"]],
+  behaviors:[["🤲","Keep hands to self"],["💬","Use kind words"],["👂","Follow directions"],"wait","help","cleanup","stop","finished","please"]
 };
-const QUICK_SHRINK_PER_ITEM = 0.04;  // each saved "past item" shrinks the recommended list by 4%…
-const QUICK_MIN_SCALE = 0.55;        // …but never below 55% of full size
+const QUICK_RECOMMENDED_LIMIT = 10;
 
 /* =====================================================================
    4) PAGE PRESETS for My Choices (ids from VOCAB). `cat` links the page to a Talk category:
@@ -76,7 +74,8 @@ const PAGE_PRESETS = [
   {key:"play",    cat:"play",   ids:["toy","computer","outside","music","tv","game"]},
   {key:"places",  cat:"places", ids:["home","school","bathroom","outside","car","bus"]},
   {key:"yesno",   cat:null,     ids:["yes","no","more","finished","please","thanks"]},
-  {key:"school",  cat:null,     ids:["book","pencil","reading","writing","math","art"]}
+  {key:"school",  cat:null,     ids:["book","pencil","reading","writing","math","art"]},
+  {key:"behaviors",cat:null,    ids:["wait","help","cleanup","stop","finished","please"]}
 ];
 const CAT_KEYS=["","food","drink","play","feel","places"];
 
@@ -174,6 +173,11 @@ game|🎲|N||game|游戏|खेल|juego|jeu|ألعاب|গেম|jogo|игра|
 break|⏸️|N||break|休息一下|ब्रेक|descanso|pause|استراحة|বিরতি|pausa|перерыв|وقفہ
 pain|🩹|N||pain|疼|दर्द|dolor|douleur|ألم|ব্যথা|dor|боль|درد
 doctor|🩺|N||doctor|医生|डॉक्टर|médico|médecin|طبيب|ডাক্তার|médico|врач|ڈاکٹر
+the|🔤|F||the|这|यह|el|le|ال|টি|o|этот|یہ
+ball|⚽|N||ball|球|गेंद|pelota|balle|كرة|বল|bola|мяч|گیند
+is|🟰|V||is|是|है|es|est|هو|হয়|é|есть|ہے
+green|🟢|A||green|绿色|हरा|verde|vert|أخضر|সবুজ|verde|зелёный|سبز
+dontwant|🙅|V||don't want|不要|नहीं चाहिए|no quiero|ne veux pas|لا أريد|চাই না|não quero|не хочу|نہیں چاہتا
 book|📖|N||book|书|किताब|libro|livre|كتاب|বই|livro|книга|کتاب
 pencil|✏️|N||pencil|铅笔|पेंसिल|lápiz|crayon|قلم رصاص|পেন্সিল|lápis|карандаш|پنسل
 and|➕|F||and|和|और|y|et|و|এবং|e|и|اور
@@ -317,7 +321,8 @@ pg_drinks|Drinks|饮料|पेय|Bebidas|Boissons|المشروبات|পান�
 pg_play|Play|玩耍|खेल|Juegos|Jeux|اللعب|খেলা|Brincar|Игры|کھیل
 pg_places|Places|地点|जगहें|Lugares|Lieux|الأماكن|জায়গা|Lugares|Места|جگہیں
 pg_yesno|Yes / No|是 / 否|हाँ / नहीं|Sí / No|Oui / Non|نعم / لا|হ্যাঁ / না|Sim / Não|Да / Нет|ہاں / نہیں
-pg_school|School|学校|स्कूल|Escuela|École|المدرسة|স্কুল|Escola|Школа|اسکول`.split("\n").forEach(r=>{const f=r.split("|");UIS[f[0]]=f.slice(1)});
+pg_school|School|学校|स्कूल|Escuela|École|المدرسة|স্কুল|Escola|Школа|اسکول
+pg_behaviors|Behaviors|行为|व्यवहार|Comportamientos|Comportements|السلوكيات|আচরণ|Comportamentos|Поведение|رویے`.split("\n").forEach(r=>{const f=r.split("|");UIS[f[0]]=f.slice(1)});
 
 /* =====================================================================
    CORE: helpers, preferences, state, languages, Firebase, images, speech, signs
@@ -365,15 +370,17 @@ const blankTiles=()=>Array.from({length:6},blankTile);
 const isEmptyTile=x=>!x.vid&&!x.emoji&&!x.img&&!x.label;
 const newPages=()=>[{name:"",nameKey:"general",cat:null,tiles:blankTiles()}];
 const blankFT=()=>({mode:"first",a:blankTile(),b:blankTile()});
-const newUser=(name,bg,emoji,skin,img,signs)=>({id:uid(),name,bg,emoji,skin,img:img||null,signs:signs!==false,talkMode:"simple",pages:newPages(),goal:{img:null,emoji:"",label:"",count:6,stars:0,mini:{enabled:false,tiles:blankTiles()}},ft:blankFT()});
-const defaultState=()=>({v:4,users:[],guests:[],schedule:{lib:[],todayIds:[],done:[],date:""},lunch:{lib:[],todayIds:[],date:""},signs:{}});
-function migrate(s){const d=defaultState();s=Object.assign(d,s||{});s.schedule=Object.assign(d.schedule,s.schedule||{});s.lunch=Object.assign(d.lunch,s.lunch||{});s.signs=s.signs||{};
+const blankWorkingIfThen=()=>({enabled:false,a:blankTile(),b:blankTile()});
+const newUser=(name,bg,emoji,skin,img,signs)=>({id:uid(),name,bg,emoji,skin,img:img||null,signs:signs!==false,talkMode:"simple",pages:newPages(),goal:{img:null,emoji:"",label:"",count:6,stars:0,mini:{enabled:false,tiles:blankTiles()},ifThen:blankWorkingIfThen()},ft:blankFT()});
+const defaultState=()=>({v:5,users:[],guests:[],schedule:{lib:[],todayIds:[],done:[],date:""},lunch:{lib:[],todayIds:[],date:""},instructionBoards:[],signs:{}});
+function migrate(s){const d=defaultState();s=Object.assign(d,s||{});s.v=5;s.schedule=Object.assign(d.schedule,s.schedule||{});s.lunch=Object.assign(d.lunch,s.lunch||{});s.instructionBoards=s.instructionBoards||[];s.signs=s.signs||{};
   s.users.forEach(u=>{u.talkMode=u.talkMode||"simple";if(u.signs===undefined)u.signs=true;
     u.pages=u.pages&&u.pages.length?u.pages:newPages();
     u.pages.forEach(p=>{if(p.nameKey===undefined){if(p.name==="general"||p.name==="untitled"){p.nameKey=p.name;p.name=""}else p.nameKey=p.name?null:"untitled"}
       if(p.cat===undefined)p.cat=null;while(p.tiles.length<6)p.tiles.push(blankTile())});
     u.goal=Object.assign({img:null,emoji:"",label:"",count:6,stars:0},u.goal||{});
     u.goal.mini=Object.assign({enabled:false,tiles:blankTiles()},u.goal.mini||{});while(u.goal.mini.tiles.length<6)u.goal.mini.tiles.push(blankTile());
+    u.goal.ifThen=Object.assign(blankWorkingIfThen(),u.goal.ifThen||{});
     u.ft=Object.assign(blankFT(),u.ft||{})});
   return s}
 let state;try{state=migrate(JSON.parse(localStorage.getItem("tt_state")||"null"))}catch(e){state=defaultState()}
@@ -602,14 +609,14 @@ function vetChooser(word,onDone,onBack){
 
 /* ---------- UI state ---------- */
 const APP_ENTRY=document.body.dataset.entry||"home";
-const ROUTE_SCREENS=["users","menu","board","goal","schedule","lunch","ft","talk"];
+const ROUTE_SCREENS=["users","menu","board","goal","schedule","lunch","ft","talk","instructions"];
 const ENTRY_DEFAULT=APP_ENTRY==="choices"?"board":APP_ENTRY==="talk"?"talk":"menu";
 const ENTRY_SCREEN=(()=>{
   const target=location.hash.slice(1);
   return ROUTE_SCREENS.includes(target)?target:ENTRY_DEFAULT;
 })();
 const savedUserId=localStorage.getItem("tt_active_user");
-const ui={screen:"users",userId:savedUserId,page:0,edit:false,hideHeader:false,lunchChoice:null,sentence:[],stack:[],forceHome:false,tpage:0,miniOpen:false};
+const ui={screen:"users",userId:savedUserId,page:0,edit:false,hideHeader:false,lunchChoice:null,pendingGoal:null,sentence:[],stack:[],forceHome:false,tpage:0,miniOpen:false,instructionId:null};
 if(ui.userId&&state.users.some(u=>u.id===ui.userId))ui.screen=ENTRY_SCREEN;
 else{
   ui.userId=null;
@@ -714,8 +721,8 @@ function itemForm(item,onSave,opts={},f0){
   const body=[h("h2",{},title),
     h("label",{style:"margin-top:0"},"Upload an image"),imagePicker(f),
     h("div",{class:"row"},prev,h("div",{style:"flex:1;min-width:200px"},h("label",{style:"margin-top:0"},"Label (spoken aloud)"),labIn)),
+    h("label",{},"…or choose an emoji"),h("details",{class:"emoji-details"},h("summary",{},"Browse all emoji"),emojiPicker(e=>{f.vid=null;f.emoji=e;emi.value=e;prev.textContent=e;paint()})),emi,
     suggest&&suggest.length&&h("div",{},h("label",{},"Recommended"),h("div",{class:"sug"},recoItems(suggest).map((x,i)=>{const n=info(x);return h("button",{class:"chipbtn",onclick:()=>pick(suggest[i])},n.emoji+" "+n.label)}))),
-    h("label",{},"…or choose an emoji"),emojiPicker(e=>{f.vid=null;f.emoji=e;emi.value=e;prev.textContent=e;paint()}),emi,
     h("div",{class:"row",style:"margin-top:14px"},saveBtn,h("button",{onclick:closeModal},"Cancel"))];
   showModal(()=>body)}
 
@@ -794,7 +801,7 @@ function sortable(box,onDone){
 /* =====================================================================
    HEADER / FOOTER
    ===================================================================== */
-const CAN_EDIT={users:1,board:1,goal:1,schedule:1,lunch:1,talk:1,ft:1};
+const CAN_EDIT={users:1,board:1,goal:1,schedule:1,lunch:1,talk:1,ft:1,instructions:1};
 function topbar(){
   const u=curUser();
   return h("div",{class:"top"},
@@ -829,7 +836,7 @@ function usersScreen(){
 function menuScreen(){
   const u=curUser();
   const main=[["board","🧩",t("choices"),"#f2c7a5"],["goal","⭐",t("goal"),"#f2e3a8"],["talk","💬",t("talk"),"#d6cbec"]];
-  const side=[["schedule","📅",t("schedule"),"#9fcbe3"],["lunch","🍽️",t("lunch"),"#9fd3a7"],["ft","↔️",t(u.ft.mode==="if"?"ifthen":"firstthen"),"#e8a9c6"]];
+  const side=[["schedule","📅",t("schedule"),"#9fcbe3"],["lunch","🍽️",t("lunch"),"#9fd3a7"],["ft","↔️",t(u.ft.mode==="if"?"ifthen":"firstthen"),"#e8a9c6"],["instructions","🪥","Visual prompting","#c4d7b6"]];
   const enter=k=>nav(k);
   return h("div",{class:"screen"},h("div",{class:"menu"},
     main.map(([k,e,l,c])=>h("button",{class:"tile main",style:`--c:${c}`,onclick:()=>enter(k)},h("span",{class:"pic"},e),l)),
@@ -875,6 +882,8 @@ function boardScreen(){
   ui.page=Math.min(ui.page,total-1);
   const isPeople=ui.page>=u.pages.length,pg=u.pages[ui.page];
   const kids=[];
+  kids.push(h("div",{class:"board-jump"},h("label",{"for":"board-select"},"Go to board"),h("select",{id:"board-select","aria-label":"Go to board",onchange:e=>{ui.page=Number(e.target.value);render()}},
+    [...u.pages.map((p,i)=>h("option",{value:i,selected:ui.page===i},pageName(p))),...Array.from({length:pp},(_,i)=>h("option",{value:u.pages.length+i,selected:ui.page===u.pages.length+i},t("people")+(pp>1?` ${i+1}`:"")))])));
   if(!isPeople){
     const isUnt=!pg.name&&pg.nameKey==="untitled";
     const head=h("div",{class:"pagehead"});
@@ -900,8 +909,8 @@ function boardScreen(){
       u.pages.length>1&&h("button",{class:"danger",onclick:()=>{if(confirm("Delete this page?")){u.pages.splice(ui.page,1);save();ui.page=Math.max(0,ui.page-1);render()}}},"🗑 Delete page")));
   }else{
     const pi=ui.page-u.pages.length;
-    kids.push(h("div",{class:"pagehead"},t("people")+(pp>1?` ${pi+1}`:"")));
-    kids.push(h("div",{class:"grid g3"},people.slice(pi*6,pi*6+6).map(p=>{
+    kids.push(h("div",{class:"pagehead people-head"},"👥 "+t("people")+(pp>1?` ${pi+1}`:"")));
+    kids.push(h("div",{class:"grid g3 people-grid"},people.slice(pi*6,pi*6+6).map(p=>{
       const el=h(p.guest&&ui.edit?"div":"button",{class:"tile ucard"},p.node,p.name);   // names never get sign icons
       if(p.guest&&ui.edit)el.append(h("button",{class:"rmbtn",onclick:()=>{state.guests=state.guests.filter(g=>g.id!==p.id);save();render()}},"✕ Remove"));
       else el.onclick=()=>{if(!ui.edit)speakHL(el,p.name)};
@@ -911,13 +920,13 @@ function boardScreen(){
   kids.push(h("div",{class:"nav"},h("button",{disabled:ui.page===0,onclick:()=>{ui.page--;render()}},isRTL()?"▶":"◀"),
     h("div",{class:"dots"},Array.from({length:total},(_,i)=>h("div",{class:"dot"+(i===ui.page?" on":"")}))),
     h("button",{disabled:ui.page===total-1,onclick:()=>{ui.page++;render()}},isRTL()?"◀":"▶")));
-  return h("div",{class:"screen"},kids)}
+  return h("div",{class:"screen choice-screen"+(isPeople?" people-screen":"")},kids)}
 
 /* =====================================================================
    WORKING TOWARDS (+ optional mini choice board)
    ===================================================================== */
 const miniReady=u=>u.goal.mini.enabled&&u.goal.mini.tiles.filter(x=>!isEmptyTile(x)).length>=2;
-function openMini(u){showModal(()=>[h("h2",{},"🧩 "+t("minichoices")),h("div",{class:"minigrid"},u.goal.mini.tiles.filter(x=>!isEmptyTile(x)).map(x=>{const inf=info(x);const el=tileEl(inf);el.onclick=()=>speakHL(el,inf.label);return el})),h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"primary",onclick:closeModal},t("close")))])}
+function openMini(u){showModal(()=>[h("h2",{},"🧩 "+t("minichoices")),h("div",{class:"hint"},"Choose one, then ask an adult to approve it."),h("div",{class:"minigrid"},u.goal.mini.tiles.filter(x=>!isEmptyTile(x)).map(x=>{const inf=info(x);const el=tileEl(inf);el.onclick=()=>{ui.pendingGoal=clone(x);closeModal();speak(inf.label);render()};return el})),h("div",{class:"row",style:"margin-top:12px"},h("button",{onclick:closeModal},t("close")))])}
 function miniConfig(u){
   const mn=u.goal.mini;
   showModal(()=>[h("h2",{},"Mini choice board"),
@@ -933,6 +942,10 @@ function goalScreen(){
   const pic=watchForSign(h("button",{class:"goalpic",onclick:()=>speak(t("workingtowards")+" "+g.label)},g.img?h("img",{src:g.img,alt:g.label}):h("div",{class:"gi"},g.emoji||"🎯"),g.label&&h("span",{},g.label)),inf);
   const sb=signBtn(inf);if(sb)pic.append(sb);
   const kids=[];
+  const wi=g.ifThen,wa=info(wi.a),wb=info(wi.b),workingIfReady=wi.enabled&&!isEmptyTile(wi.a)&&!isEmptyTile(wi.b);
+  if(workingIfReady){const ifTile=tileEl(wa,{cls:"small",c:"#f2e3a8",sign:false}),thenTile=tileEl(wb,{cls:"small",c:"#bfe0c3",sign:false});ifTile.onclick=()=>speak("If: "+wa.label);thenTile.onclick=()=>speak("Then: "+wb.label);
+    kids.push(h("div",{class:"working-ifthen panel"},h("strong",{},"If"),ifTile,h("span",{},"⭐ → Then"),thenTile))}
+  if(ui.pendingGoal){const selected=info(ui.pendingGoal);kids.push(h("div",{class:"approval-panel panel"},h("div",{},"Selected goal: ",h("strong",{},selected.emoji+" "+selected.label)),h("div",{class:"row",style:"justify-content:center"},holdBtn("Adult: approve choice",()=>{const chosen=ui.pendingGoal;u.goal.img=chosen.img||null;u.goal.emoji=chosen.emoji||"";u.goal.label=chosen.label||"";if(chosen.vid){u.goal.emoji=V[chosen.vid].em;u.goal.label=lab(chosen.vid)}u.goal.stars=0;ui.pendingGoal=null;save();render()},{cls:"ok",showHold:true}),h("button",{onclick:()=>{ui.pendingGoal=null;render()}},"Cancel"))))}
   if(miniReady(u)&&!ui.edit)kids.push(h("div",{class:"row",style:"justify-content:flex-end"},h("button",{class:"minibtn",onclick:()=>openMini(u)},"🧩 "+t("minichoices"))));
   kids.push(h("div",{class:"goalmid"},h("div",{class:"goalhead"},t("workingtowards")),pic,!hasGoal&&h("div",{class:"hint"},t("setgoal"))));
   kids.push(h("div",{class:"stars",style:`--n:${n};--m:${m}`},Array.from({length:n},(_,i)=>{
@@ -945,8 +958,15 @@ function goalScreen(){
     h("button",{class:"primary",onclick:()=>goalForm(u)},"🎯 Change goal"),
     h("button",{onclick:()=>{g.count=Math.max(1,n-1);g.stars=Math.min(g.stars,g.count);save();render()}},"− Squares"),h("button",{onclick:()=>{g.count=Math.min(12,n+1);save();render()}},"＋ Squares"),
     h("button",{onclick:()=>{g.stars=Math.max(0,g.stars-1);save();render()}},"↶ Remove a star"),h("button",{class:"danger",onclick:()=>{g.stars=0;save();render()}},"Reset stars"),
-    h("button",{onclick:()=>miniConfig(u)},"🧩 Mini choice board"+(miniReady(u)?" (on)":""))));
+    h("button",{onclick:()=>miniConfig(u)},"🧩 Mini choice board"+(miniReady(u)?" (on)":"")),
+    h("button",{onclick:()=>workingIfThenConfig(u)},"↔️ Working Towards If Then"+(workingIfReady?" (on)":""))));
   return h("div",{class:"screen"},kids)}
+function workingIfThenConfig(u){
+  const wi=u.goal.ifThen;
+  showModal(()=>[h("h2",{},"Working Towards If Then"),h("div",{class:"hint",style:"text-align:start"},"Optional. This appears at the top of Working Towards; the If is the behavior to complete and the Then is the reward."),
+    h("label",{class:"row"},h("input",{type:"checkbox",checked:wi.enabled,style:"width:24px;height:24px",onchange:e=>{wi.enabled=e.target.checked;save();refreshModal()}}),h("span",{},"Show this component")),
+    [["a","If"],["b","Then"]].map(([key,label])=>{const item=wi[key],inf=info(item);return h("button",{class:"lrow",onclick:()=>itemForm(isEmptyTile(item)?null:item,v=>{wi[key]=v;save();workingIfThenConfig(u)},{title:"Working Towards "+label,allowEmpty:true,suggest:QUICK_PICKS.behaviors})},h("span",{style:"font-size:30px"},inf.img?h("img",{src:inf.img,alt:""}):(inf.emoji||"➕")),h("span",{},label+": "+(inf.label||"Choose an item")))}),
+    h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"primary",onclick:()=>{closeModal();render()}},"Done"))])}
 function goalForm(u){const f={img:u.goal.img,pending:null,label:u.goal.label,emoji:u.goal.emoji||""};
   const prev=h("div",{class:"prev"},f.emoji||"🎯");
   const emi=h("input",{type:"text",value:f.emoji,placeholder:"…or paste an emoji",oninput:e=>{f.emoji=e.target.value;prev.textContent=f.emoji||"🎯"}});
@@ -960,7 +980,6 @@ function goalForm(u){const f={img:u.goal.img,pending:null,label:u.goal.label,emo
 
 /* =====================================================================
    SCHEDULE + LUNCH: add-item menu
-   order: today's list, 1) Past items, 2) Recommended items, 3) Image upload, 4) Emoji keyboard
    ===================================================================== */
 const libDrafts={};
 function libSetup(key,{max,ordered,title,suggest},keep){
@@ -971,9 +990,13 @@ function libSetup(key,{max,ordered,title,suggest},keep){
   const itemBtn=it=>{const i=info(it);return[i.img?h("img",{src:i.img}):h("span",{style:"font-size:32px"},i.emoji||"🔹"),h("span",{},i.label)]};
   const reopen=()=>libSetup(key,{max,ordered,title,suggest},true);
   const addDraft=id=>{if(draft.includes(id)){toast("Already added today");return false}if(draft.length>=max){alert(`Up to ${max} items.`);return false}draft.push(id);return true};
-  const addReco=entry=>{const x=recoItems([entry])[0];let it=x.vid?s.lib.find(i=>i.vid===x.vid):s.lib.find(i=>!i.vid&&(i.label||"").toLowerCase()===x.label.toLowerCase());if(!it){it={id:uid(),...x};s.lib.push(it);save()}addDraft(it.id);refreshModal()};
+  const addReco=entry=>{const x=recoItems([entry])[0];let it=x.vid?s.lib.find(i=>i.vid===x.vid):s.lib.find(i=>!i.vid&&(i.label||"").toLowerCase()===x.label.toLowerCase());if(!it){it={id:uid(),createdAt:Date.now(),...x};s.lib.push(it)}addDraft(it.id);refreshModal()};
   showModal(()=>{
-    const sc=Math.max(QUICK_MIN_SCALE,1-s.lib.length*QUICK_SHRINK_PER_ITEM);
+    const history=[...s.lib].sort((a,b)=>(b.lastUsed||b.createdAt||0)-(a.lastUsed||a.createdAt||0));
+    const limit=Math.min(QUICK_RECOMMENDED_LIMIT,suggest.length);
+    const recommended=history.slice(0,limit);
+    const keys=new Set(history.map(it=>it.vid||info(it).label.toLowerCase()));
+    for(const entry of suggest){if(recommended.length>=limit)break;const x=recoItems([entry])[0],key=x.vid||info(x).label.toLowerCase();if(!keys.has(key)){recommended.push(x);keys.add(key)}}
     const todayList=h("div",{},draft.map((id,i)=>{const it=s.lib.find(x=>x.id===id);if(!it)return null;
       return h("div",{class:"lrow","data-id":id},ordered&&h("span",{class:"grip",title:"Drag to reorder"},"☰"),h("div",{class:"sel",style:"border:1px solid var(--line);border-radius:12px;padding:6px 10px;display:flex;align-items:center;gap:10px"},ordered&&h("b",{},i+1+"."),itemBtn(it)),
         h("button",{onclick:()=>{draft.splice(i,1);refreshModal()}},"✕"))}));
@@ -981,26 +1004,25 @@ function libSetup(key,{max,ordered,title,suggest},keep){
     return[h("h2",{},title),
     h("div",{class:"hint"},`Today: ${draft.length} / ${max}${ordered?" — drag ☰ to reorder":""}`),
     draft.length?todayList:h("div",{class:"hint"},"Nothing chosen yet."),
-    h("div",{class:"sect"},"1 · Past items"),
-    !s.lib.length&&h("div",{class:"hint"},"Items you add are saved here for next time."),
-    s.lib.map(it=>{const on=draft.includes(it.id);return h("div",{class:"lrow"},
-      h("button",{class:"sel"+(on?" on":""),onclick:()=>{if(on)draft.splice(draft.indexOf(it.id),1);else addDraft(it.id);refreshModal()}},itemBtn(it),on&&" ✔"),
-      h("button",{onclick:()=>itemForm(it,v=>{const idx=s.lib.indexOf(it);s.lib[idx]={id:it.id,...v};save();reopen()},{title:"Edit saved item"})},"✎"),
-      h("button",{onclick:()=>{if(confirm(`Delete "${info(it).label}" permanently?`)){s.lib=s.lib.filter(x=>x!==it);const di=draft.indexOf(it.id);if(di>=0)draft.splice(di,1);save();refreshModal()}}},"🗑"))}),
-    h("div",{class:"sect"},"2 · Recommended items"),
-    suggest.length?h("div",{class:"qp",style:`--qs:${sc}`},suggest.map(e=>{const x=info(recoItems([e])[0]);return h("button",{onclick:()=>addReco(e)},x.emoji+" "+x.label)})):h("div",{class:"hint"},"No recommended items yet."),
-    h("div",{class:"sect"},"3 · Image upload"),
+    h("div",{class:"sect"},"Add a new item"),
     imagePicker(nf),
     h("label",{},"Label for a new item"),h("input",{type:"text",value:nf.label,placeholder:"What it says",oninput:e=>nf.label=e.target.value}),
-    h("div",{class:"sect"},"4 · Emoji keyboard"),
-    h("div",{class:"row"},h("div",{class:"prev"},nf.emoji||"🔹"),h("div",{style:"flex:1"},h("input",{type:"text",value:nf.emoji,placeholder:"…or paste an emoji",oninput:e=>{nf.emoji=e.target.value}}))),
-    emojiPicker(e=>{nf.emoji=e;refreshModal()}),
+    h("div",{class:"row"},h("div",{class:"prev"},nf.emoji||"🔹"),h("div",{style:"flex:1"},h("input",{type:"text",value:nf.emoji,placeholder:"…or paste an emoji",oninput:e=>{nf.emoji=e;refreshModal()}}))),
+    h("details",{class:"emoji-details"},h("summary",{},"Browse all emoji"),emojiPicker(e=>{nf.emoji=e;refreshModal()})),
+    h("div",{class:"sect"},"Recommended items"),
+    recommended.length?h("div",{class:"qp quick-picks"},recommended.map(item=>{const inf=info(item),saved=!!item.id,outer=h("div",{class:"quick-option"});
+      outer.append(h("button",{class:"quick-item"+(saved&&draft.includes(item.id)?" on":""),onclick:()=>{if(saved){const i=draft.indexOf(item.id);if(i>=0)draft.splice(i,1);else addDraft(item.id)}else addReco(suggest.find(e=>{const x=recoItems([e])[0];return(x.vid||info(x).label.toLowerCase())===(item.vid||inf.label.toLowerCase())}));refreshModal()}},
+        inf.img?h("img",{src:inf.img,alt:""}):h("span",{class:"quick-emoji"},inf.emoji||"🔹"),h("span",{},inf.label))),
+      saved&&outer.append(h("button",{class:"quick-action",title:"Edit saved item",onclick:()=>itemForm(item,v=>{const idx=s.lib.indexOf(item);s.lib[idx]={id:item.id,createdAt:item.createdAt,lastUsed:item.lastUsed,...v};save();reopen()},{title:"Edit saved item"})},"✎"),
+        h("button",{class:"quick-action",title:"Delete saved item",onclick:()=>{if(confirm(`Delete "${inf.label}" permanently?`)){s.lib=s.lib.filter(x=>x!==item);const di=draft.indexOf(item.id);if(di>=0)draft.splice(di,1);save();refreshModal()}}},"×"));
+      return outer
+    })):h("div",{class:"hint"},"No recommended items yet."),
     h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"primary",onclick:async e=>{if(!nf.label.trim()||(!nf.emoji.trim()&&!nf.img&&!nf.pending)){alert("A new item needs a label and an image or emoji.");return}
       e.target.disabled=true;try{await finishImage(nf)}catch(err){alert("Image upload failed: "+err.message);refreshModal();return}
-      const make=()=>{const it={id:uid(),label:nf.label.trim(),emoji:nf.emoji.trim(),img:nf.img||null};s.lib.push(it);save();addDraft(it.id);nf.label="";nf.emoji="";nf.img=null;nf.pending=null;reopen()};
+      const make=()=>{const it={id:uid(),createdAt:Date.now(),label:nf.label.trim(),emoji:nf.emoji.trim(),img:nf.img||null};s.lib.push(it);save();addDraft(it.id);nf.label="";nf.emoji="";nf.img=null;nf.pending=null;reopen()};
       if(needsVet(nf.label))vetChooser(nf.label.trim(),make,reopen);else make()}},needsVet(nf.label)?"Next →":"＋ Add this new item")),
     h("div",{class:"row",style:"margin-top:16px;border-top:1px solid var(--line);padding-top:12px"},
-      h("button",{class:"ok",onclick:()=>{s.todayIds=[...draft];s.date=today();if(s.done)s.done=s.done.filter(x=>draft.includes(x));ui.lunchChoice=null;libDrafts[key]=null;save();closeModal();render()}},"✔ Done — show today"),
+      h("button",{class:"ok",onclick:()=>{s.todayIds=[...draft];s.date=today();draft.forEach(id=>{const item=s.lib.find(x=>x.id===id);if(item)item.lastUsed=Date.now()});if(s.done)s.done=s.done.filter(x=>draft.includes(x));ui.lunchChoice=null;libDrafts[key]=null;save();closeModal();render()}},"✔ Done — show today"),
       h("button",{onclick:()=>{libDrafts[key]=null;closeModal()}},"Cancel")) ]})}
 const SCHED_OPTS={max:12,ordered:true,title:"Set today's schedule",suggest:QUICK_PICKS.schedule};
 const LUNCH_OPTS={max:4,ordered:false,title:"Choose today's lunch options (up to 4)",suggest:QUICK_PICKS.lunch};
@@ -1048,7 +1070,7 @@ function ftScreen(){
   const half=(head,x,inf,which)=>{
     const empty=isEmptyTile(x),el=tileEl(inf,{cls:empty?"empty":"",c:which==="a"?"#f2e3a8":"#bfe0c3"});
     if(empty&&ui.edit)el.append(h("span",{class:"pic"},"➕"));
-    el.onclick=()=>{if(ui.edit)itemForm(empty?null:x,v=>{ft[which]=v;save();closeModal();render()},{title:head+" — action",allowEmpty:true,suggest:QUICK_PICKS.choice});else if(!empty)speakHL(el,head+": "+inf.label)};
+    el.onclick=()=>{if(ui.edit)itemForm(empty?null:x,v=>{ft[which]=v;save();closeModal();render()},{title:head+" — action",allowEmpty:true,suggest:[...QUICK_PICKS.behaviors,...QUICK_PICKS.choice]});else if(!empty)speakHL(el,head+": "+inf.label)};
     return h("div",{class:"fthalf"},h("h2",{},head),el)};
   const kids=[];
   if(!configured&&!ui.edit)kids.push(h("div",{class:"screen",style:"align-items:center;justify-content:center;text-align:center"},h("div",{style:"font-size:28px;font-weight:700"},"↔️ "+t(isIf?"ifthen":"firstthen")),h("div",{class:"hint"},t("askadult"))));
@@ -1057,19 +1079,56 @@ function ftScreen(){
   return h("div",{class:"screen"},kids)}
 
 /* =====================================================================
+   SHARED VISUAL INSTRUCTIONS
+   ===================================================================== */
+function createInstructionBoard(){
+  let name="";
+  showModal(()=>[h("h2",{},"New visual instruction board"),h("label",{},"Board name"),h("input",{type:"text",placeholder:"e.g. Washing hands",oninput:e=>name=e.target.value}),
+    h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"primary",onclick:()=>{if(!name.trim()){toast("Enter a board name");return}const board={id:uid(),name:name.trim(),steps:[]};state.instructionBoards.push(board);ui.instructionId=board.id;ui.edit=true;save();closeModal();render()}},"Create board"),h("button",{onclick:closeModal},"Cancel"))])}
+function escapeHTML(value){return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function exportInstructionPDF(board){
+  const win=window.open("","_blank");
+  if(!win){alert("Allow pop-ups to print this instruction board.");return}
+  const steps=board.steps.map((step,i)=>{const inf=info(step);return`<article><b>${i+1}.</b>${inf.img?`<img src="${escapeHTML(inf.img)}" alt="">`:`<span class="emoji">${escapeHTML(inf.emoji||"")}</span>`}<span>${escapeHTML(inf.label)}</span></article>`}).join("");
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHTML(board.name)}</title><style>
+    body{font:20px/1.35 Arial,sans-serif;color:#111;margin:24px}h1{text-align:center;font-size:30px}
+    main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    article{border:2px solid #444;border-radius:12px;padding:12px;display:flex;align-items:center;gap:14px;min-height:110px;font-size:24px}
+    article b{font-size:30px}img,.emoji{width:90px;height:90px;object-fit:contain;display:grid;place-items:center;font-size:64px}
+    @media print{body{margin:12mm}article{break-inside:avoid}}
+  </style></head><body><h1>${escapeHTML(board.name)}</h1><main>${steps}</main><script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`);
+  win.document.close()
+}
+function instructionsScreen(){
+  const board=state.instructionBoards.find(x=>x.id===ui.instructionId);
+  if(!board)return h("div",{class:"screen instructions-screen"},h("div",{class:"pagehead"},"🪥 Visual prompting"),
+    h("div",{class:"hint"},"Step-by-step picture instructions are shared with everyone using this app."),
+    h("div",{class:"instruction-list"},state.instructionBoards.map(b=>h("button",{class:"instruction-card",onclick:()=>{ui.instructionId=b.id;render()}},h("span",{class:"pic"},"📋"),h("strong",{},b.name),h("small",{},b.steps.length+" steps")))),
+    ui.edit&&h("button",{class:"primary big",onclick:createInstructionBoard},"＋ Create instruction board"),
+    !state.instructionBoards.length&&!ui.edit&&h("div",{class:"hint"},"An adult can create the first instruction board using Edit."));
+  const kids=[h("div",{class:"row instruction-toolbar"},h("button",{onclick:()=>{ui.instructionId=null;render()}},"← All boards"),h("div",{class:"title"},board.name),h("button",{class:"primary",onclick:()=>exportInstructionPDF(board)},"🖨 Print / Save as PDF"))];
+  if(ui.edit)kids.push(h("div",{class:"row"},h("label",{},"Board name"),h("input",{type:"text",value:board.name,oninput:e=>{board.name=e.target.value;save()}}),h("button",{class:"danger",onclick:()=>{if(confirm(`Delete "${board.name}"?`)){state.instructionBoards=state.instructionBoards.filter(x=>x!==board);ui.instructionId=null;save();render()}}},"Delete board")));
+  kids.push(h("div",{class:"instruction-steps"},board.steps.map((step,i)=>{const inf=info(step);const card=h("button",{class:"instruction-step",onclick:()=>speak(inf.label)},h("b",{},`${i+1}`),inf.img?h("img",{src:inf.img,alt:""}):h("span",{class:"step-emoji"},inf.emoji||"🔹"),h("span",{},inf.label));
+    if(ui.edit){card.onclick=()=>itemForm(step,v=>{board.steps[i]=v;save();closeModal();render()},{title:`Edit step ${i+1}`,vet:false});card.append(h("span",{class:"remove-step",onclick:e=>{e.stopPropagation();board.steps.splice(i,1);save();render()}},"✕"))}return card})));
+  if(ui.edit)kids.push(h("button",{class:"primary",onclick:()=>itemForm(null,v=>{board.steps.push(v);save();closeModal();render()},{title:"Add instruction step",vet:false})},"＋ Add step"));
+  return h("div",{class:"screen instructions-screen"},kids)
+}
+
+/* =====================================================================
    TALK
    ===================================================================== */
 const POS={P:"#e3d27a",V:"#9fd3a7",A:"#9ccbe6",N:"#efb98a",S:"#e8a9c6",Q:"#c9b6e8",F:"#c4cad3",E:"#a9c4b4"};
 const POSKEY={P:"people",V:"posV",A:"posA",N:"posN",S:"posS",Q:"posQ",F:"posF"};
 
 /* simplified board: suggests what is likely to come next */
-const STARTERS=["I","me","you","want","help","stop","yes","no"];
+const STARTERS=["I","want","need","dontwant","the","help","stop","yes","no"];
 const FOODS_ALL=Object.keys(V).filter(k=>V[k].g==="food"&&k!=="food"),DRINKS_ALL=Object.keys(V).filter(k=>V[k].g==="drink");
 const EMO=["happy","sad","angry","tired","hungry","thirsty","scared","sick","frustrated","excited","confused","ready"];
 const PLACES=["home","school","bathroom","outside","car","bus","vacation"],PLAYK=["toy","computer","outside","music","tv","game"];
 const LIKEK=["music","toy","tv","game","outside",...FOODS_ALL.slice(0,6)],COMPLETE=["and","but","because","please","now","more"],CLAUSE=["I","you","want","help","stop","no"];
-const NX={I:["want","need","feel","like","go","dont","am","play"],you:["want","feel","like","go","play","help"],we:["want","feel","like","go","play","help"],me:["want","help","more","go","play","like"],
-  want:["toeat","todrink","toplay","togo","more","help","need"],need:["help","bathroom","break","water","doctor","more"],feel:EMO,am:EMO,
+const NX={I:["want","need","dontwant","feel","like","go","am","play"],you:["want","need","feel","like","go","play","help"],we:["want","need","feel","like","go","play","help"],me:["want","help","more","go","play","like"],
+  want:["food","toeat","toy","play","drink","help","more"],need:["bathroom","break","help","water","doctor","more"],
+  dontwant:[...FOODS_ALL,...PLAYK,"break","bathroom"],the:["ball"],ball:["is"],is:["green","good","bad","big","little","same","different"],food:FOODS_ALL,toy:PLAYK,feel:EMO,am:EMO,
   like:LIKEK,dont:LIKEK,go:PLACES,togo:PLACES,toeat:FOODS_ALL,eat:FOODS_ALL,todrink:DRINKS_ALL,drink:DRINKS_ALL,toplay:PLAYK,play:PLAYK,
   help:["me","bathroom","doctor","pain","now","please"],stop:["please","now","break","finished"],more:["apple","water","juice","music","play","please"],
   yes:["I","want","and","but","please","because"],no:["I","more","stop","but","please","because"]};
@@ -1107,8 +1166,10 @@ function addToken(tk){
 
 /* full board: the browsable tree */
 const K=(id,...kids)=>({id,kids}),kl=ids=>ids.map(i=>K(i));
-const FULLHOME=()=>[K("I",...kl(["my","we","you"])),
-  K("want",K("toeat",K("food",...kl(FOODS_ALL)),K("eat")),K("help"),K("more"),K("drink",...kl(DRINKS_ALL)),K("play",...kl(["toy","computer","outside"])),K("break")),
+const FULLHOME=()=>[K("I",...kl(["my","we","you","want","need","dontwant"])),
+  K("the",K("ball",K("is",K("green")))),
+  K("want",K("food",...kl(FOODS_ALL)),K("toeat",K("food",...kl(FOODS_ALL)),K("eat")),K("help"),K("more"),K("drink",...kl(DRINKS_ALL)),K("play",...kl(["toy","computer","outside"])),K("break")),
+  K("need",...kl(["bathroom","break","help","water","doctor"])),K("dontwant",...kl([...FOODS_ALL,...PLAYK,"break","bathroom"])),
   K("feel",...kl(["happy","sad","angry","tired","scared","frustrated","excited","confused","sick","pain"])),K("am",...kl(["happy","sad","tired","hungry","thirsty","sick","ready","notready"])),
   K("eat",K("food",...kl(FOODS_ALL)),K("hungry")),K("play",...kl(["toy","computer","outside","music","tv","game"])),K("go",...kl(["home","school","bathroom","outside","car","bus","vacation"])),
   K("say",...kl(["hello","thanks","sorry","stop","help"])),K("like",...kl(["music","food","toy"])),K("dont",...kl(["music","food"])),K("more",...kl(["later","want"])),K("help",...kl(["bathroom","pain","doctor"])),K("stop",...kl(["break","finished"])),
@@ -1148,14 +1209,14 @@ function talkScreen(){
   if(ui.edit)kids.push(h("div",{class:"panel row",style:"justify-content:center"},
     h("button",{class:"primary",onclick:()=>{u.talkMode=full?"simple":"full";resetNav();ui.forceHome=false;save();render()}},full?"Switch to Simplified version":"Switch to Full version"),
     h("button",{onclick:()=>keyboardModal()},"⌨ Keyboard"),h("span",{class:"hint"},`${u.name}: ${full?"Full":"Simplified"}`)));
-  return h("div",{class:"screen"},kids)}
+  return h("div",{class:"screen talk-screen"},kids)}
 function keyboardModal(){let tx="";showModal(()=>[h("h2",{},"⌨ Type a word or phrase"),h("input",{type:"text",placeholder:"Type here…",oninput:e=>tx=e.target.value}),
   h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"primary",onclick:()=>{if(tx.trim()){ui.sentence.push({text:tx.trim()});speak(tx.trim())}closeModal();render()}},"Add to sentence"),h("button",{onclick:closeModal},"Cancel"))])}
 
 /* =====================================================================
    RENDER / BOOT
    ===================================================================== */
-const SCREENS={users:usersScreen,menu:menuScreen,board:boardScreen,goal:goalScreen,schedule:scheduleScreen,lunch:lunchScreen,ft:ftScreen,talk:talkScreen};
+const SCREENS={users:usersScreen,menu:menuScreen,board:boardScreen,goal:goalScreen,schedule:scheduleScreen,lunch:lunchScreen,ft:ftScreen,talk:talkScreen,instructions:instructionsScreen};
 function render(){
   ensureToday();document.body.classList.toggle("dark",!!prefs.dark);
   document.documentElement.lang=prefs.lang;document.documentElement.dir=isRTL()?"rtl":"ltr";
