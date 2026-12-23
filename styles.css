@@ -15,7 +15,7 @@ select{padding:10px;border-radius:12px;border:1px solid var(--line);background:v
 .editbar{background:#f3e7c3;color:#463a14;border-radius:12px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
 .hold.showhdr{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:6;min-height:0;padding:6px 26px;border-radius:0 0 12px 12px;opacity:.65;font-size:13px}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.syncchip{min-height:36px;padding:4px 10px;font-size:13px;font-weight:700;border-radius:20px;color:var(--mute)}
+.syncchip{display:flex;align-items:center;min-height:36px;padding:4px 10px;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:20px;color:var(--mute)}
 .syncchip.ok{color:var(--green)}.syncchip.error{color:var(--danger);border-color:var(--danger)}
 .dd summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-weight:700;min-height:48px;display:flex;align-items:center}
 .dd summary::-webkit-details-marker{display:none}
@@ -60,11 +60,10 @@ select{padding:10px;border-radius:12px;border:1px solid var(--line);background:v
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .big{font-size:22px;padding:16px 20px;min-height:64px}
 /* home menu: three main tabs big, three supporting tabs smaller */
-.menu{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:3fr 2fr;gap:12px;flex:1;min-height:0}
+.menu{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:3fr 2fr;gap:12px;flex:1;min-height:0}
 .menu .tile{border-radius:22px;gap:10px}
-.menu .main{grid-column:span 2;font-size:clamp(22px,3.4vw,40px)}.menu .main .pic{font-size:clamp(60px,11vw,130px)}
-.menu .side{grid-column:span 2;background:var(--card);border:1px solid var(--line);border-bottom:8px solid var(--c);font-size:clamp(16px,2.2vw,26px);color:var(--ink)}.menu .side .pic{font-size:clamp(38px,6vw,72px)}
-.menu .side:last-child{grid-column:2 / span 2}
+.menu .main{grid-column:span 4;font-size:clamp(22px,3.4vw,40px)}.menu .main .pic{font-size:clamp(60px,11vw,130px)}
+.menu .side{grid-column:span 3;background:var(--card);border:1px solid var(--line);border-bottom:8px solid var(--c);font-size:clamp(16px,2.2vw,26px);color:var(--ink)}.menu .side .pic{font-size:clamp(38px,6vw,72px)}
 .primary{background:var(--blue);color:#fff;border-color:transparent}.ok{background:var(--green);color:#fff;border-color:transparent}.danger{background:var(--danger);color:#fff;border-color:transparent}
 .hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .hold .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#00000033}
@@ -120,14 +119,14 @@ select{padding:10px;border-radius:12px;border:1px solid var(--line);background:v
 .emoji-details>summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--chip);padding:7px 10px;font-weight:700}
 .emoji-details>summary::-webkit-details-marker{display:none}
 .emoji-details[open] .egrid{max-height:190px}
-.quick-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:4px;max-height:200px}
-.quick-option{display:flex;align-items:center;gap:2px;min-width:0}
-.quick-item{display:flex;align-items:center;justify-content:flex-start;gap:5px;flex:1;min-width:0;min-height:38px;padding:3px 6px;border-radius:9px;font-size:13px;text-align:start}
+.quick-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:4px;max-height:200px}
+.quick-option{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px;min-width:0}
+.quick-item{display:flex;align-items:center;justify-content:flex-start;gap:5px;flex:1;min-width:0;min-height:38px;padding:3px 6px;border-radius:9px;font-size:13px;text-align:start;white-space:normal}
 .quick-item img{width:26px;height:26px;object-fit:cover;border-radius:5px;flex:none}
 .quick-emoji{font-size:20px;flex:none}
-.quick-item span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quick-item span:last-child{min-width:0;overflow-wrap:anywhere}
 .quick-item.on{outline:2px solid var(--blue)}
-.quick-action{min-height:32px;padding:2px 6px;font-size:13px}
+.quick-action{width:30px;min-height:32px;padding:2px 4px;font-size:13px}
 .sect{margin:16px 0 4px;font-size:18px;font-weight:700;border-top:1px solid var(--line);padding-top:10px}
 .cats{display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap}.cats button{min-height:0;padding:6px 10px;font-size:22px}.cats button.on{border:3px solid var(--blue)}
 .egrid{display:flex;gap:4px;flex-wrap:wrap;max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
@@ -151,7 +150,7 @@ body.dark .talk-screen{background:#302b3b}
 .instruction-card small{margin-inline-start:auto;color:var(--mute)}
 .instruction-toolbar{justify-content:space-between}
 .instruction-toolbar .title{flex:1;text-align:center;font-weight:700;font-size:20px}
-.instruction-steps{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-content:start}
+.instruction-steps{grid-template-columns:minmax(0,1fr);align-content:start}
 .instruction-step{position:relative;display:flex;align-items:center;gap:12px;min-height:120px;text-align:start;font-size:clamp(18px,2.4vw,25px);background:#fff}
 .instruction-step img,.step-emoji{width:76px;height:76px;object-fit:contain;display:grid;place-items:center;flex:none;font-size:56px}
 .instruction-step b{font-size:26px;color:var(--blue)}
@@ -160,5 +159,5 @@ body.dark .talk-screen{background:#302b3b}
 .working-ifthen .tile{width:76px;height:76px;min-height:0;flex:none}
 .approval-panel{text-align:center}
 @media(max-width:700px){.g3{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr)}
- .menu{grid-template-columns:repeat(2,1fr);grid-template-rows:none;grid-auto-rows:minmax(120px,1fr);overflow:auto}.menu .main{grid-column:span 2}.menu .side{grid-column:span 1}.menu .side:last-child{grid-column:span 2}
+ .menu{grid-template-columns:repeat(2,1fr);grid-template-rows:none;grid-auto-rows:minmax(120px,1fr);overflow:auto}.menu .main{grid-column:span 2}.menu .side{grid-column:span 1}
  .ft{grid-template-columns:1fr;grid-template-rows:1fr auto 1fr}}

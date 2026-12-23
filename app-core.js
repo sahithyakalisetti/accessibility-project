@@ -58,7 +58,8 @@ const QUICK_PICKS = {
   choice:   ["eat","drink","bathroom","help","stop","play","finished","toy","tv","music","rest","outside","sad","happy","tired","snack","water","washhands","home","school"],
   schedule: [["🌅","Morning meeting"],"reading","math",["🧹","Jobs"],"art","music",["🏃","PE"],["💻","Media"],"lunch","recess"],
   lunch:    [["🍗","Chicken nuggets"],["🥪","Chicken sandwich"],["🍔","Hamburger"],["🌮","Chicken tacos"],["🧀","Grilled cheese"],["🧀","Mozzarella sticks"],["🍝","Lasagna"],["🍕","Pizza"]],
-  behaviors:[["🤲","Keep hands to self"],["💬","Use kind words"],["👂","Follow directions"],"wait","help","cleanup","stop","finished","please"]
+  behaviors:[["🤲","Keep hands to self"],["💬","Use kind words"],["👂","Follow directions"],"wait","help","cleanup","stop","finished","please"],
+  rewards:[["🍪","Snack"],["🎮","Play a game"],["📺","TV time"],["🎵","Music"],["🧸","Play with toys"],["🌳","Play outside"],["💻","iPad time"]]
 };
 const QUICK_RECOMMENDED_LIMIT = 10;
 
@@ -423,7 +424,7 @@ let fb=null,saveTimer=null,pushing=false,pendingPush=false,fbDirtyBeforeReady=fa
 const sync={st:FIREBASE_ENABLED?"connecting":"local",msg:"",last:null,steps:[]};
 function setSync(st,msg){sync.st=st;sync.msg=msg||"";if(st==="ok")sync.last=new Date();const c=document.querySelector(".syncchip");if(c)paintChip(c)}
 function syncText(){return sync.st==="ok"?"☁ Synced"+(sync.last?" "+sync.last.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):""):sync.st==="connecting"?"☁ Connecting…":sync.st==="error"?"⚠ Sync problem":"☁ Local only"}
-function paintChip(c){c.textContent=syncText();c.className="syncchip "+sync.st}
+function paintChip(c){c.textContent=syncText();c.className="syncchip "+sync.st;c.setAttribute("aria-label",syncText())}
 const errMsg=e=>(e&&(e.code?e.code+": ":"")+(e.message||e))||"unknown error";
 function note(s){sync.steps.push(new Date().toLocaleTimeString()+"  "+s);if(sync.steps.length>25)sync.steps.shift()}
 function localSave(){try{localStorage.setItem("tt_state",JSON.stringify(state))}catch(e){alert("Browser storage is full. Connect Firebase or remove some images.")}}
@@ -752,23 +753,6 @@ function userForm(user){
 function exportData(){h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"})),download:"talktogether-data.json"}).click()}
 function importData(){const i=h("input",{type:"file",accept:".json"});i.onchange=()=>{const r=new FileReader();r.onload=()=>{try{state=migrate(JSON.parse(r.result));save();ui.userId=null;localStorage.removeItem("tt_active_user");nav("users")}catch(e){alert("That file isn't valid.")}};r.readAsText(i.files[0])};i.click()}
 
-/* ---------- cloud sync diagnostics ---------- */
-function diagModal(){
-  let testMsg="";
-  const fn=()=>[h("h2",{},"☁ Cloud sync"),
-    h("div",{},h("b",{},"Keys: "),FIREBASE_ENABLED?"filled in ("+FIREBASE_CONFIG.projectId+")":"not filled in yet — running in local mode"),
-    h("div",{},h("b",{},"Status: "),syncText(),sync.msg?" — "+sync.msg:""),
-    fb&&h("div",{},h("b",{},"Sign-in: "),fb.uidTxt),
-    h("div",{},h("b",{},"Main document: "),Math.round(stateBytes()/1024)+" KB of 1024 KB (images are stored separately)"),
-    h("pre",{style:"white-space:pre-wrap;font-size:12px;background:var(--bg);padding:8px;border-radius:8px;max-height:180px;overflow:auto"},sync.steps.join("\n")||"(no activity yet)"),
-    testMsg&&h("div",{style:"margin:8px 0;font-weight:700"},testMsg),
-    h("div",{class:"hint",style:"text-align:start;font-size:13px"},"If the status says a permission error, update your Firestore and Storage security rules (or turn on Anonymous sign-in in Firebase Authentication). If the SDK can't load, the page is probably in a sandbox that blocks Google/jsDelivr — host the file on Firebase Hosting or any normal web server."),
-    h("div",{class:"row",style:"margin-top:10px"},
-      h("button",{class:"primary",onclick:async()=>{testMsg="Testing…";refreshModal();testMsg=await testFirebase();refreshModal()}},"Write a test document"),
-      h("button",{onclick:async()=>{if(fb&&fb.ready){await pushState();testMsg=sync.st==="ok"?"✔ Uploaded all data.":"✖ "+sync.msg}else{testMsg="Retrying connection…";refreshModal();await initFirebase();testMsg=sync.st==="ok"?"✔ Connected.":"✖ "+sync.msg}refreshModal()}},fb&&fb.ready?"Upload all data now":"Retry connection"),
-      h("button",{onclick:closeModal},"Close"))];
-  showModal(fn)}
-
 /* ---------- sign videos manager (pre-vetting) ---------- */
 function signManager(){
   let busy=false,progress="";
@@ -811,13 +795,13 @@ function topbar(){
     ui.screen==="goal"&&u&&u.goal.stars>0&&holdBtn("★− Remove star",()=>{u.goal.stars=Math.max(0,u.goal.stars-1);save();render()},{cls:"danger",showHold:true}),
     ui.screen==="users"&&h("details",{class:"dd"},h("summary",{},"💾 Data ▾"),h("div",{class:"ddmenu"},
       holdBtn("⬇ Export",exportData,{showHold:true}),holdBtn("⬆ Import",importData,{showHold:true}),
-      h("button",{onclick:signManager},"🤟 Sign videos…"),h("button",{onclick:diagModal},"☁ Cloud sync…"))),
+      h("button",{onclick:signManager},"🤟 Sign videos…"))),
     h("button",{onclick:()=>{prefs.muted=!prefs.muted;savePrefs();if(prefs.muted&&"speechSynthesis"in window)speechSynthesis.cancel();render()},"aria-label":"Sound"},prefs.muted?"🔇":"🔊"),
     holdBtn("▲ Hide",()=>{ui.hideHeader=true;render()},{showHold:true}))}
 /* bottom corners: language (left) and theme (right) — hidden together with the header */
 function footbar(){return h("div",{class:"foot"},
   h("select",{"aria-label":"Language",onchange:e=>{prefs.lang=e.target.value;savePrefs();render()}},LANGS.map(l=>h("option",{value:l[0],selected:prefs.lang===l[0]},l[1]))),
-  h("button",{class:"syncchip "+sync.st,onclick:diagModal,"aria-label":"Cloud sync"},syncText()),
+  h("div",{class:"syncchip "+sync.st,role:"status","aria-label":syncText()},syncText()),
   h("button",{onclick:()=>{prefs.dark=!prefs.dark;savePrefs();render()}},prefs.dark?"☀ Light":"☾ Dark"))}
 function editbar(){return h("div",{class:"editbar"},"✏️ Admin editing — changes save automatically",h("button",{class:"ok",onclick:()=>{ui.edit=false;ui.lunchChoice=null;render()}},"✔ Done"))}
 
@@ -882,7 +866,7 @@ function boardScreen(){
   ui.page=Math.min(ui.page,total-1);
   const isPeople=ui.page>=u.pages.length,pg=u.pages[ui.page];
   const kids=[];
-  kids.push(h("div",{class:"board-jump"},h("label",{"for":"board-select"},"Go to board"),h("select",{id:"board-select","aria-label":"Go to board",onchange:e=>{ui.page=Number(e.target.value);render()}},
+  if(!ui.hideHeader)kids.push(h("div",{class:"board-jump"},h("label",{"for":"board-select"},"Go to board"),h("select",{id:"board-select","aria-label":"Go to board",onchange:e=>{ui.page=Number(e.target.value);render()}},
     [...u.pages.map((p,i)=>h("option",{value:i,selected:ui.page===i},pageName(p))),...Array.from({length:pp},(_,i)=>h("option",{value:u.pages.length+i,selected:ui.page===u.pages.length+i},t("people")+(pp>1?` ${i+1}`:"")))])));
   if(!isPeople){
     const isUnt=!pg.name&&pg.nameKey==="untitled";
@@ -965,7 +949,7 @@ function workingIfThenConfig(u){
   const wi=u.goal.ifThen;
   showModal(()=>[h("h2",{},"Working Towards If Then"),h("div",{class:"hint",style:"text-align:start"},"Optional. This appears at the top of Working Towards; the If is the behavior to complete and the Then is the reward."),
     h("label",{class:"row"},h("input",{type:"checkbox",checked:wi.enabled,style:"width:24px;height:24px",onchange:e=>{wi.enabled=e.target.checked;save();refreshModal()}}),h("span",{},"Show this component")),
-    [["a","If"],["b","Then"]].map(([key,label])=>{const item=wi[key],inf=info(item);return h("button",{class:"lrow",onclick:()=>itemForm(isEmptyTile(item)?null:item,v=>{wi[key]=v;save();workingIfThenConfig(u)},{title:"Working Towards "+label,allowEmpty:true,suggest:QUICK_PICKS.behaviors})},h("span",{style:"font-size:30px"},inf.img?h("img",{src:inf.img,alt:""}):(inf.emoji||"➕")),h("span",{},label+": "+(inf.label||"Choose an item")))}),
+    [["a","If"],["b","Then"]].map(([key,label])=>{const item=wi[key],inf=info(item);return h("button",{class:"lrow",onclick:()=>itemForm(isEmptyTile(item)?null:item,v=>{wi[key]=v;save();workingIfThenConfig(u)},{title:"Working Towards "+label,allowEmpty:true,suggest:key==="b"?QUICK_PICKS.rewards:QUICK_PICKS.behaviors})},h("span",{style:"font-size:30px"},inf.img?h("img",{src:inf.img,alt:""}):(inf.emoji||"➕")),h("span",{},label+": "+(inf.label||"Choose an item")))}),
     h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"primary",onclick:()=>{closeModal();render()}},"Done"))])}
 function goalForm(u){const f={img:u.goal.img,pending:null,label:u.goal.label,emoji:u.goal.emoji||""};
   const prev=h("div",{class:"prev"},f.emoji||"🎯");
@@ -1092,7 +1076,7 @@ function exportInstructionPDF(board){
   const steps=board.steps.map((step,i)=>{const inf=info(step);return`<article><b>${i+1}.</b>${inf.img?`<img src="${escapeHTML(inf.img)}" alt="">`:`<span class="emoji">${escapeHTML(inf.emoji||"")}</span>`}<span>${escapeHTML(inf.label)}</span></article>`}).join("");
   win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHTML(board.name)}</title><style>
     body{font:20px/1.35 Arial,sans-serif;color:#111;margin:24px}h1{text-align:center;font-size:30px}
-    main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
     article{border:2px solid #444;border-radius:12px;padding:12px;display:flex;align-items:center;gap:14px;min-height:110px;font-size:24px}
     article b{font-size:30px}img,.emoji{width:90px;height:90px;object-fit:contain;display:grid;place-items:center;font-size:64px}
     @media print{body{margin:12mm}article{break-inside:avoid}}
@@ -1125,10 +1109,12 @@ const STARTERS=["I","want","need","dontwant","the","help","stop","yes","no"];
 const FOODS_ALL=Object.keys(V).filter(k=>V[k].g==="food"&&k!=="food"),DRINKS_ALL=Object.keys(V).filter(k=>V[k].g==="drink");
 const EMO=["happy","sad","angry","tired","hungry","thirsty","scared","sick","frustrated","excited","confused","ready"];
 const PLACES=["home","school","bathroom","outside","car","bus","vacation"],PLAYK=["toy","computer","outside","music","tv","game"];
+const DONT_WANT_ACTIONS=["eat","drink","play","go","rest","help","stop","wait","finished"];
+const THE_ITEMS=["ball","book","toy","food","car","bus","computer","doctor","music","family","friend","school","home"];
 const LIKEK=["music","toy","tv","game","outside",...FOODS_ALL.slice(0,6)],COMPLETE=["and","but","because","please","now","more"],CLAUSE=["I","you","want","help","stop","no"];
 const NX={I:["want","need","dontwant","feel","like","go","am","play"],you:["want","need","feel","like","go","play","help"],we:["want","need","feel","like","go","play","help"],me:["want","help","more","go","play","like"],
   want:["food","toeat","toy","play","drink","help","more"],need:["bathroom","break","help","water","doctor","more"],
-  dontwant:[...FOODS_ALL,...PLAYK,"break","bathroom"],the:["ball"],ball:["is"],is:["green","good","bad","big","little","same","different"],food:FOODS_ALL,toy:PLAYK,feel:EMO,am:EMO,
+  dontwant:DONT_WANT_ACTIONS,the:THE_ITEMS,ball:["is"],is:["green","good","bad","big","little","same","different"],food:FOODS_ALL,toy:PLAYK,feel:EMO,am:EMO,
   like:LIKEK,dont:LIKEK,go:PLACES,togo:PLACES,toeat:FOODS_ALL,eat:FOODS_ALL,todrink:DRINKS_ALL,drink:DRINKS_ALL,toplay:PLAYK,play:PLAYK,
   help:["me","bathroom","doctor","pain","now","please"],stop:["please","now","break","finished"],more:["apple","water","juice","music","play","please"],
   yes:["I","want","and","but","please","because"],no:["I","more","stop","but","please","because"]};
@@ -1167,9 +1153,9 @@ function addToken(tk){
 /* full board: the browsable tree */
 const K=(id,...kids)=>({id,kids}),kl=ids=>ids.map(i=>K(i));
 const FULLHOME=()=>[K("I",...kl(["my","we","you","want","need","dontwant"])),
-  K("the",K("ball",K("is",K("green")))),
+  K("the",K("ball",K("is",K("green"))),...kl(THE_ITEMS.filter(id=>id!=="ball"))),
   K("want",K("food",...kl(FOODS_ALL)),K("toeat",K("food",...kl(FOODS_ALL)),K("eat")),K("help"),K("more"),K("drink",...kl(DRINKS_ALL)),K("play",...kl(["toy","computer","outside"])),K("break")),
-  K("need",...kl(["bathroom","break","help","water","doctor"])),K("dontwant",...kl([...FOODS_ALL,...PLAYK,"break","bathroom"])),
+  K("need",...kl(["bathroom","break","help","water","doctor"])),K("dontwant",...kl(DONT_WANT_ACTIONS)),
   K("feel",...kl(["happy","sad","angry","tired","scared","frustrated","excited","confused","sick","pain"])),K("am",...kl(["happy","sad","tired","hungry","thirsty","sick","ready","notready"])),
   K("eat",K("food",...kl(FOODS_ALL)),K("hungry")),K("play",...kl(["toy","computer","outside","music","tv","game"])),K("go",...kl(["home","school","bathroom","outside","car","bus","vacation"])),
   K("say",...kl(["hello","thanks","sorry","stop","help"])),K("like",...kl(["music","food","toy"])),K("dont",...kl(["music","food"])),K("more",...kl(["later","want"])),K("help",...kl(["bathroom","pain","doctor"])),K("stop",...kl(["break","finished"])),
