@@ -513,7 +513,7 @@ let lastUtt=null;
 function speak(text,done){
   let fin=false;const end=()=>{if(!fin){fin=true;done&&done()}};
   if(prefs.muted||!text||!("speechSynthesis"in window)){setTimeout(end,900);return}
-  const go=()=>{try{const u=new SpeechSynthesisUtterance(text);lastUtt=u;u.lang=langInfo()[2];u.onend=end;u.onerror=end;speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){end()}};
+  const go=()=>{try{const u=new SpeechSynthesisUtterance(String(text).replace(/\bI\b/g,"i"));lastUtt=u;u.lang=langInfo()[2];u.onend=end;u.onerror=end;speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){end()}};
   try{const ss=speechSynthesis;if(ss.speaking||ss.pending){ss.cancel();setTimeout(go,90)}else go()}catch(e){end()}
   setTimeout(end,12000)}
 function speakHL(el,text){el.classList.add("hl");speak(text,()=>el.classList.remove("hl"))}
@@ -533,10 +533,10 @@ function videoEl(url,opts={}){
   const v=h("video",{src:url,controls:true,playsinline:true,loop:true,muted:true,autoplay:!!opts.autoplay,preload:"metadata"});
   v.muted=true;v.addEventListener("error",()=>{v.replaceWith(h("div",{class:"hint",style:"padding:20px"},"This video didn't load."))});return v}
 function creditLine(){return h("div",{class:"credit"},"Sign videos: ",h("a",{href:ASL_SOURCE.creditUrl,target:"_blank",rel:"noopener"},ASL_SOURCE.name),". ",ASL_SOURCE.license)}
-function openSign(inf,e){
+function openSign(inf,e,onClose){
   const vid=videoEl(e.url,{autoplay:true});
   const speed=r=>h("button",{onclick:()=>{if(vid.playbackRate!==undefined)vid.playbackRate=r}},r+"×");
-  showModal(()=>[h("h2",{},"🤟 "+inf.label),vid,h("div",{class:"row",style:"margin-top:8px"},[.5,.75,1].map(speed)),creditLine(),h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"primary",onclick:closeModal},t("close")))])}
+  showModal(()=>[h("h2",{},"🤟 "+inf.label),vid,h("div",{class:"row",style:"margin-top:8px"},[.5,.75,1].map(speed)),creditLine(),h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"primary",onclick:closeModal},t("close")))],onClose)}
 
 /* WLASL index: word → list of video paths. Shared by lookups and cached between visits. */
 let aslIndexP=null;
@@ -617,7 +617,7 @@ const ENTRY_SCREEN=(()=>{
   return ROUTE_SCREENS.includes(target)?target:ENTRY_DEFAULT;
 })();
 const savedUserId=localStorage.getItem("tt_active_user");
-const ui={screen:"users",userId:savedUserId,page:0,edit:false,hideHeader:false,lunchChoice:null,pendingGoal:null,sentence:[],stack:[],forceHome:false,tpage:0,miniOpen:false,instructionId:null};
+const ui={screen:"users",userId:savedUserId,page:0,edit:false,hideHeader:false,lunchChoice:null,pendingGoal:null,sentence:[],stack:[],forceHome:false,tpage:0,miniOpen:false,instructionId:null,instructionSelection:null,signMode:false};
 if(ui.userId&&state.users.some(u=>u.id===ui.userId))ui.screen=ENTRY_SCREEN;
 else{
   ui.userId=null;
@@ -625,7 +625,7 @@ else{
 }
 const curUser=()=>state.users.find(u=>u.id===ui.userId);
 function nav(screen){
-  ui.screen=screen;ui.edit=false;ui.page=0;ui.lunchChoice=null;ui.sentence=[];ui.stack=[];ui.forceHome=false;ui.tpage=0;ui.miniOpen=false;
+  ui.screen=screen;ui.edit=false;ui.page=0;ui.lunchChoice=null;ui.sentence=[];ui.stack=[];ui.forceHome=false;ui.tpage=0;ui.miniOpen=false;ui.signMode=false;
   const base=location.href.split("#")[0],hash=ROUTE_SCREENS.includes(screen)?"#"+screen:"";
   if(location.hash!==hash)history.pushState(null,"",base+hash);
   render()}
@@ -633,10 +633,10 @@ function ensureToday(){const d=today();[state.schedule,state.lunch].forEach(s=>{
 const ready=s=>s.date===today()&&s.todayIds.length>0;
 
 /* ---------- modal ---------- */
-let modalFn=null;
-function showModal(fn){modalFn=fn;refreshModal()}
+let modalFn=null,modalOnClose=null;
+function showModal(fn,onClose){modalFn=fn;modalOnClose=onClose||null;refreshModal()}
 function refreshModal(){const s=$("shade"),old=s.querySelector(".modal"),st=old?old.scrollTop:0;s.innerHTML="";const m=h("div",{class:"modal"},modalFn());s.append(m);s.classList.add("show");m.scrollTop=st}
-function closeModal(){$("shade").classList.remove("show");$("shade").innerHTML="";modalFn=null}
+function closeModal(){$("shade").classList.remove("show");$("shade").innerHTML="";modalFn=null;const onClose=modalOnClose;modalOnClose=null;if(onClose)onClose()}
 $("shade").addEventListener("click",e=>{if(e.target===$("shade"))closeModal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 
@@ -799,10 +799,14 @@ function topbar(){
     h("button",{onclick:()=>{prefs.muted=!prefs.muted;savePrefs();if(prefs.muted&&"speechSynthesis"in window)speechSynthesis.cancel();render()},"aria-label":"Sound"},prefs.muted?"🔇":"🔊"),
     holdBtn("▲ Hide",()=>{ui.hideHeader=true;render()},{showHold:true}))}
 /* bottom corners: language (left) and theme (right) — hidden together with the header */
-function footbar(){return h("div",{class:"foot"},
-  h("select",{"aria-label":"Language",onchange:e=>{prefs.lang=e.target.value;savePrefs();render()}},LANGS.map(l=>h("option",{value:l[0],selected:prefs.lang===l[0]},l[1]))),
-  h("div",{class:"syncchip "+sync.st,role:"status","aria-label":syncText()},syncText()),
-  h("button",{onclick:()=>{prefs.dark=!prefs.dark;savePrefs();render()}},prefs.dark?"☀ Light":"☾ Dark"))}
+function footbar(){
+  const language=h("select",{"aria-label":"Language",onchange:e=>{prefs.lang=e.currentTarget.value;savePrefs();render()}},
+    LANGS.map(l=>h("option",{value:l[0],selected:prefs.lang===l[0]},l[1])));
+  language.value=prefs.lang;
+  return h("div",{class:"foot"},
+    language,
+    ui.screen==="users"&&h("div",{class:"syncchip "+sync.st,role:"status","aria-label":syncText()},syncText()),
+    h("button",{onclick:()=>{prefs.dark=!prefs.dark;savePrefs();render()}},prefs.dark?"☀ Light":"☾ Dark"))}
 function editbar(){return h("div",{class:"editbar"},"✏️ Admin editing — changes save automatically",h("button",{class:"ok",onclick:()=>{ui.edit=false;ui.lunchChoice=null;render()}},"✔ Done"))}
 
 /* =====================================================================
@@ -1087,12 +1091,13 @@ function instructionsScreen(){
   const board=state.instructionBoards.find(x=>x.id===ui.instructionId);
   if(!board)return h("div",{class:"screen instructions-screen"},h("div",{class:"pagehead"},"🪥 Visual prompting"),
     h("div",{class:"hint"},"Step-by-step picture instructions are shared with everyone using this app."),
-    h("div",{class:"instruction-list"},state.instructionBoards.map(b=>h("button",{class:"instruction-card",onclick:()=>{ui.instructionId=b.id;render()}},h("span",{class:"pic"},"📋"),h("strong",{},b.name),h("small",{},b.steps.length+" steps")))),
+    h("div",{class:"instruction-list"},state.instructionBoards.map(b=>h("button",{class:"instruction-card",onclick:()=>{ui.instructionId=b.id;ui.instructionSelection=null;render()}},h("span",{class:"pic"},"📋"),h("strong",{},b.name),h("small",{},b.steps.length+" steps")))),
     ui.edit&&h("button",{class:"primary big",onclick:createInstructionBoard},"＋ Create instruction board"),
     !state.instructionBoards.length&&!ui.edit&&h("div",{class:"hint"},"An adult can create the first instruction board using Edit."));
-  const kids=[h("div",{class:"row instruction-toolbar"},h("button",{onclick:()=>{ui.instructionId=null;render()}},"← All boards"),h("div",{class:"title"},board.name),h("button",{class:"primary",onclick:()=>exportInstructionPDF(board)},"🖨 Print / Save as PDF"))];
+  const kids=[h("div",{class:"row instruction-toolbar"},h("button",{onclick:()=>{ui.instructionId=null;ui.instructionSelection=null;render()}},"← All boards"),h("div",{class:"title"},board.name),h("button",{class:"primary",onclick:()=>exportInstructionPDF(board)},"🖨 Print / Save as PDF"))];
   if(ui.edit)kids.push(h("div",{class:"row"},h("label",{},"Board name"),h("input",{type:"text",value:board.name,oninput:e=>{board.name=e.target.value;save()}}),h("button",{class:"danger",onclick:()=>{if(confirm(`Delete "${board.name}"?`)){state.instructionBoards=state.instructionBoards.filter(x=>x!==board);ui.instructionId=null;save();render()}}},"Delete board")));
-  kids.push(h("div",{class:"instruction-steps"},board.steps.map((step,i)=>{const inf=info(step);const card=h("button",{class:"instruction-step",onclick:()=>speak(inf.label)},h("b",{},`${i+1}`),inf.img?h("img",{src:inf.img,alt:""}):h("span",{class:"step-emoji"},inf.emoji||"🔹"),h("span",{},inf.label));
+  kids.push(h("div",{class:"instruction-steps"},board.steps.map((step,i)=>{const inf=info(step),selected=ui.instructionSelection===`${board.id}:${i}`;
+    const card=h("button",{class:"instruction-step"+(selected?" selected":""),"aria-pressed":selected?"true":"false",onclick:()=>{ui.instructionSelection=`${board.id}:${i}`;speak(inf.label);render()}},h("b",{},`${i+1}`),inf.img?h("img",{src:inf.img,alt:""}):h("span",{class:"step-emoji"},inf.emoji||"🔹"),h("span",{},inf.label));
     if(ui.edit){card.onclick=()=>itemForm(step,v=>{board.steps[i]=v;save();closeModal();render()},{title:`Edit step ${i+1}`,vet:false});card.append(h("span",{class:"remove-step",onclick:e=>{e.stopPropagation();board.steps.splice(i,1);save();render()}},"✕"))}return card})));
   if(ui.edit)kids.push(h("button",{class:"primary",onclick:()=>itemForm(null,v=>{board.steps.push(v);save();closeModal();render()},{title:"Add instruction step",vet:false})},"＋ Add step"));
   return h("div",{class:"screen instructions-screen"},kids)
@@ -1186,9 +1191,12 @@ function talkScreen(){
     kids.push(h("div",{class:"grid g42"},cells));
   }else{
     const nodes=ui.stack.length?ui.stack[ui.stack.length-1].kids:FULLHOME();
+    const showSignMode=nodes.length>8&&aslOn();
+    if(showSignMode)kids.push(h("div",{class:"talk-sign-row"},h("button",{class:"talk-sign-mode"+(ui.signMode?" active":""),"aria-pressed":ui.signMode?"true":"false",onclick:()=>{ui.signMode=!ui.signMode;render()}},ui.signMode?"🤟 "+t("signvideo")+" ✓":"🤟 "+t("signvideo"))));
     kids.push(h("div",{class:"grid",style:"grid-template-columns:repeat(auto-fill,minmax(110px,1fr));grid-auto-rows:minmax(96px,auto);overflow:auto;align-content:start"},nodes.map(n=>{
-      const inf=talkInfo(n.id),el=tileEl(inf,{cls:"small",c:POS[inf.pos]});
-      el.onclick=()=>{addToken({id:n.id});speak(inf.label);if(n.kids.length)ui.stack.push(n);else ui.stack=[];render()};return el})));
+      const inf=talkInfo(n.id),el=tileEl(inf,{cls:"small",c:POS[inf.pos],sign:!showSignMode});
+      el.onclick=()=>{if(showSignMode&&ui.signMode){const entry=signAvail(inf);if(entry)openSign(inf,entry,()=>{ui.signMode=false;render()});else toast("No sign video is available for this item.");return}
+        addToken({id:n.id});speak(inf.label);if(n.kids.length)ui.stack.push(n);else ui.stack=[];render()};return el})));
     kids.push(h("div",{class:"legend"},Object.keys(POSKEY).map(k=>h("span",{style:`background:${POS[k]}`},t(POSKEY[k])))));
     if(ui.stack.length)kids.push(h("div",{class:"row",style:"justify-content:center"},h("button",{class:"backbtn",onclick:()=>{ui.stack.pop();render()}},arrow("back")+" "+t("back"))));
   }
@@ -1219,6 +1227,6 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()})
 window.addEventListener("popstate",()=>{
   const route=location.hash.slice(1);
   ui.screen=ui.userId&&state.users.some(u=>u.id===ui.userId)?(ROUTE_SCREENS.includes(route)?route:ENTRY_DEFAULT):"users";
-  ui.edit=false;ui.page=0;ui.lunchChoice=null;ui.sentence=[];ui.stack=[];ui.forceHome=false;ui.tpage=0;ui.miniOpen=false;
+  ui.edit=false;ui.page=0;ui.lunchChoice=null;ui.sentence=[];ui.stack=[];ui.forceHome=false;ui.tpage=0;ui.miniOpen=false;ui.signMode=false;
   render()});
 render();initFirebase();
